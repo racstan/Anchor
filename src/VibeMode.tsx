@@ -68,6 +68,9 @@ export interface VibeModeProps {
   syncMessage?: string
   syncedAtLabel?: string
   onSync: () => void
+  syncConnected: boolean
+  onToggleSync: (enabled: boolean) => void
+  onConnectDropbox: () => Promise<void>
   onOpenFullSettings: () => void
   hasPin: boolean
   onSaveProfileName: (name: string) => void
@@ -475,13 +478,13 @@ function VibeSearchPalette({ results, query, hasLists, onSelect }: VibeSearchPal
 type VibeSettingsProps = Pick<
   VibeModeProps,
   | 'state' | 'onStateChange' | 'profileName' | 'theme' | 'onThemeChange' | 'syncEnabled' | 'syncProvider' | 'syncBusy'
-  | 'syncStatus' | 'syncMessage' | 'syncedAtLabel' | 'onSync' | 'onOpenFullSettings' | 'hasPin' | 'onSaveProfileName'
+  | 'syncStatus' | 'syncMessage' | 'syncedAtLabel' | 'onSync' | 'syncConnected' | 'onToggleSync' | 'onConnectDropbox' | 'onOpenFullSettings' | 'hasPin' | 'onSaveProfileName'
   | 'onSavePin' | 'onRemovePin' | 'onLockNow'
 > & { onBack: () => void; onNotify: (message: string) => void }
 
 function VibeSettings({
   state, onStateChange, profileName, theme, onThemeChange, syncEnabled, syncProvider, syncBusy, syncStatus, syncMessage,
-  syncedAtLabel, onSync, onOpenFullSettings, hasPin, onSaveProfileName, onSavePin, onRemovePin, onLockNow, onBack, onNotify,
+  syncedAtLabel, onSync, syncConnected, onToggleSync, onConnectDropbox, onOpenFullSettings, hasPin, onSaveProfileName, onSavePin, onRemovePin, onLockNow, onBack, onNotify,
 }: VibeSettingsProps) {
   const [name, setName] = useState(profileName)
   const [pin, setPin] = useState('')
@@ -550,6 +553,21 @@ function VibeSettings({
       setBackupMessage({ text: error instanceof Error ? error.message : 'Could not read that file.', error: true })
     } finally {
       if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const [connecting, setConnecting] = useState(false)
+  const [connectError, setConnectError] = useState<string>()
+
+  const connectDropbox = async () => {
+    setConnecting(true)
+    setConnectError(undefined)
+    try {
+      // On the web this leaves the page for Dropbox and comes back signed in.
+      await onConnectDropbox()
+    } catch (error) {
+      setConnectError(error instanceof Error ? error.message : 'Dropbox could not be opened right now.')
+      setConnecting(false)
     }
   }
 
@@ -641,15 +659,38 @@ function VibeSettings({
 
       <section className="settings-card">
         <h2>Cloud sync</h2>
-        <p className="vibe-note" role="status">{syncLabel}</p>
+        {syncConnected && (
+          <label className="notification-toggle-row">
+            <input
+              type="checkbox"
+              checked={syncEnabled}
+              disabled={syncBusy}
+              onChange={(event) => onToggleSync(event.target.checked)}
+            />
+            <span className="sync-toggle-track" aria-hidden="true" />
+            <span>
+              <strong>{syncEnabled ? 'Cloud sync is on' : 'Cloud sync is paused'}</strong>
+              <small>Syncs your Lists and your Full mode workspace with {syncProvider === 'webdav' ? 'WebDAV' : 'Dropbox'}.</small>
+            </span>
+          </label>
+        )}
+        {(!syncConnected || syncEnabled) && (
+          <p className="vibe-note" role="status">{syncConnected ? syncLabel : 'Connect Dropbox to keep your Lists on every device.'}</p>
+        )}
+        {connectError && <p className="settings-error" role="alert">{connectError}</p>}
         <div className="vibe-form-footer">
+          {!syncConnected && (
+            <button className="primary-button" type="button" onClick={() => void connectDropbox()} disabled={connecting}>
+              <Cloud size={15} /> {connecting ? 'Opening Dropbox…' : 'Connect Dropbox'}
+            </button>
+          )}
           {syncEnabled && (
             <button className="primary-button" type="button" onClick={onSync} disabled={syncBusy}>
               <RefreshCw size={15} className={syncBusy ? 'spin' : ''} /> Sync now
             </button>
           )}
           <button className="secondary-button" type="button" onClick={onOpenFullSettings}>
-            {syncEnabled ? 'Change connection in Full mode' : 'Set up sync in Full mode'}
+            More sync options in Full mode
           </button>
         </div>
       </section>
@@ -927,6 +968,9 @@ export default function VibeMode(props: VibeModeProps) {
             syncMessage={props.syncMessage}
             syncedAtLabel={props.syncedAtLabel}
             onSync={props.onSync}
+            syncConnected={props.syncConnected}
+            onToggleSync={props.onToggleSync}
+            onConnectDropbox={props.onConnectDropbox}
             onOpenFullSettings={props.onOpenFullSettings}
             hasPin={props.hasPin}
             onSaveProfileName={props.onSaveProfileName}

@@ -2724,6 +2724,19 @@ function App() {
         syncMessage={syncSettings.lastSyncMessage}
         syncedAtLabel={syncSettings.lastSyncedAt ? formatUpdatedAt(syncSettings.lastSyncedAt, relativeTimeNow) : undefined}
         onSync={() => void triggerSync(true)}
+        syncConnected={
+          syncSettings.provider === 'webdav'
+            ? Boolean(syncSettings.webdavUrl?.trim())
+            : Boolean(syncSettings.dropboxAccessToken?.trim() || syncSettings.dropboxRefreshToken?.trim())
+        }
+        onToggleSync={(enabled) => {
+          const nextSettings = normalizeSyncSettings({ ...syncSettingsRef.current, enabled })
+          // triggerSync reads the ref, so update it now rather than after render.
+          syncSettingsRef.current = nextSettings
+          setSyncSettings(nextSettings)
+          if (enabled) void triggerSync(true)
+        }}
+        onConnectDropbox={restoreFromDropbox}
         onOpenFullSettings={() => {
           switchMode('full')
           openSettings()
