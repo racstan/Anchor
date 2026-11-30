@@ -266,16 +266,20 @@ export function deleteVibeList(state: VibeState, listId: string, now = new Date(
   return reconcile({ ...state, deleted })
 }
 
-// Restores an Item removed by deleteVibeItem (undo). The record's updatedAt is
-// bumped past the tombstone, so the restore also wins when merged elsewhere.
+// Restores an Item removed by deleteVibeItem (undo). Undo is not an edit, so the
+// Item keeps its own times; the local deletion record is dropped instead. Undo
+// lasts a few seconds and sync never runs on every change, so the deletion has
+// normally not reached another device yet.
 export function restoreVibeItem(state: VibeState, item: VibeItem, index: number, now = new Date().toISOString()): VibeState {
-  const restored = { ...item, updatedAt: now }
   const ids = (state.itemOrders[item.listId]?.ids ?? []).filter((id) => id !== item.id)
   ids.splice(Math.min(Math.max(index, 0), ids.length), 0, item.id)
+  const deleted = { ...state.deleted }
+  delete deleted[item.id]
   return reconcile({
     ...state,
-    items: [...state.items.filter((existing) => existing.id !== item.id), restored],
+    items: [...state.items.filter((existing) => existing.id !== item.id), item],
     itemOrders: { ...state.itemOrders, [item.listId]: { ids, updatedAt: now } },
+    deleted,
   })
 }
 

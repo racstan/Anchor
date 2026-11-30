@@ -13,6 +13,7 @@ import {
   mergeVibeState,
   moveId,
   parseVibeExport,
+  restoreVibeItem,
   serializeVibeExport,
   setVibeItemOrder,
   setVibeListOrder,
@@ -49,6 +50,17 @@ describe('vibe state changes', () => {
     state = updateVibeItem(state, item.id, { description: 'x' }, t(10))
     expect(state.items[0].updatedAt).toBe(t(10))
     expect(moveId(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'c', 'a'])
+  })
+
+  it('undo restores an Item with its own times and no deletion record', () => {
+    const state = seed()
+    const item = state.items[0]
+    const deleted = deleteVibeItem(state, item.id, t(5))
+    expect(deleted.items).toHaveLength(0)
+    const restored = restoreVibeItem(deleted, item, 0, t(6))
+    expect(restored.items).toEqual([item])
+    expect(restored.deleted).toEqual({})
+    expect(formatVibeTimestamp(restored.items[0])).toMatch(/^added at /)
   })
 
   it('deleting a List tombstones its Items', () => {
