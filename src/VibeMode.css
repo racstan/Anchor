@@ -1,0 +1,592 @@
+/* ==========================================================
+   Vibe mode: a fixed-height shell. Only the Items area scrolls.
+   Uses the same tokens, radii and buttons as the rest of Anchor.
+   ========================================================== */
+
+.vibe-app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.vibe-app.native-android {
+  padding-top: var(--android-safe-top, 0);
+}
+
+.vibe-topbar {
+  flex: 0 0 auto;
+}
+
+.vibe-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: -0.03em;
+}
+
+.vibe-pill {
+  padding: 3px 9px;
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--primary-light);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.vibe-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px;
+}
+
+/* ---------- Layout ---------- */
+.vibe-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 24px 28px;
+}
+
+.vibe-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.vibe-first-form {
+  width: min(360px, 100%);
+}
+
+.vibe-lists {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vibe-list-names {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.vibe-list-name {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 2px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 120ms ease;
+}
+
+.vibe-list-name:hover {
+  background: var(--surface-2);
+}
+
+.vibe-list-name.active {
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+}
+
+.vibe-list-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 8px 0 4px;
+  overflow: hidden;
+  color: var(--ink-3);
+  border: 0;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vibe-list-name.active .vibe-list-pick {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.vibe-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.vibe-panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 6px 20px;
+}
+
+.vibe-list-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.vibe-panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vibe-items {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+
+.vibe-items-empty,
+.vibe-note {
+  margin: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.vibe-note {
+  margin: 4px 0 14px;
+}
+
+/* ---------- Add inputs ---------- */
+.vibe-add-item,
+.vibe-add-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.vibe-add-item {
+  flex: 0 0 auto;
+  margin: 6px 16px 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.vibe-add-list {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.vibe-add-item:focus-within,
+.vibe-add-list:focus-within,
+.vibe-first-form .vibe-add-input:focus {
+  border-color: var(--primary-border);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.vibe-add-input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  color: var(--ink);
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13.5px;
+}
+
+.vibe-first-form .vibe-add-input {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.vibe-add-input::placeholder {
+  color: var(--muted-2);
+}
+
+/* ---------- Items ---------- */
+.vibe-item {
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  transition: background 120ms ease;
+}
+
+.vibe-item:hover {
+  background: var(--surface-2);
+}
+
+.vibe-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 6px 6px 2px;
+}
+
+.vibe-item-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.vibe-item-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.vibe-stamp {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted-2);
+  font-size: 11.5px;
+}
+
+.vibe-description {
+  padding: 0 44px 10px 38px;
+}
+
+.vibe-description-text {
+  color: var(--ink-3);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vibe-description-text a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vibe-item mark,
+.vibe-app .search-palette mark {
+  padding: 1px 2px;
+  color: inherit;
+  border-radius: 4px;
+  background: var(--gold-light);
+}
+
+/* Drag states */
+.is-dragging {
+  opacity: 0.45;
+}
+
+.drop-before::before,
+.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.drop-before::before {
+  top: -1px;
+}
+
+.drop-after::after {
+  bottom: -1px;
+}
+
+/* ---------- Edit in place ---------- */
+.vibe-editable {
+  min-height: 24px;
+  padding: 2px 6px;
+  margin: 0 -6px;
+  border-radius: 6px;
+  cursor: text;
+  white-space: pre-wrap;
+}
+
+.vibe-editable:hover {
+  background: var(--surface-3);
+}
+
+.vibe-editable:focus-visible,
+.vibe-grip:focus-visible,
+.vibe-icon-button:focus-visible {
+  outline: 2px solid var(--primary-ring);
+  outline-offset: 1px;
+}
+
+.vibe-editable.is-empty {
+  color: var(--muted-2);
+  font-weight: 400;
+}
+
+.vibe-edit {
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 2px 6px;
+  color: var(--ink);
+  border: 1px solid var(--primary-border);
+  border-radius: 6px;
+  outline: 0;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+  font: inherit;
+}
+
+.vibe-edit-multiline {
+  min-height: 56px;
+  resize: none;
+  line-height: 1.55;
+  font-size: 13.5px;
+}
+
+/* ---------- Small controls ---------- */
+.vibe-grip,
+.vibe-icon-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted-2);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  transition: all 120ms ease;
+}
+
+.vibe-grip {
+  margin-top: 2px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.vibe-grip:active {
+  cursor: grabbing;
+}
+
+.vibe-grip:hover,
+.vibe-icon-button:hover:not(:disabled) {
+  color: var(--ink-2);
+  background: var(--surface-3);
+}
+
+.vibe-icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vibe-delete:hover:not(:disabled) {
+  color: #ef4444;
+}
+
+.vibe-item-main .vibe-icon-button {
+  margin-top: 2px;
+}
+
+/* ---------- Settings ---------- */
+.vibe-settings {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.vibe-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vibe-settings-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.vibe-settings .settings-card h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.vibe-form {
+  display: grid;
+  gap: 14px;
+}
+
+.vibe-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.vibe-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.vibe-import-mode {
+  margin-top: 0;
+  width: 220px;
+}
+
+.vibe-file-input {
+  display: none;
+}
+
+/* ---------- Toast with Undo ---------- */
+.vibe-toast {
+  gap: 14px;
+  padding: 10px 10px 10px 16px;
+}
+
+.vibe-undo {
+  min-height: 30px;
+  padding: 0 12px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.vibe-undo:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 700px) {
+  .vibe-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 14px 14px;
+  }
+
+  .vibe-scroll {
+    padding: 16px 14px;
+  }
+
+  .vibe-brand strong {
+    display: none;
+  }
+
+  .vibe-lists {
+    gap: 8px;
+  }
+
+  /* The List names become a horizontal tab strip. */
+  .vibe-list-names {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+  }
+
+  .vibe-list-name {
+    max-width: 70vw;
+    border-color: var(--line);
+    background: var(--surface);
+  }
+
+  .vibe-list-name.active {
+    border-color: var(--primary-border);
+    background: var(--primary-light);
+  }
+
+  .drop-before::before,
+  .drop-after::after {
+    top: 6px;
+    bottom: 6px;
+    left: auto;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .drop-before::before {
+    left: -4px;
+  }
+
+  .drop-after::after {
+    right: -4px;
+  }
+
+  .vibe-panel-head {
+    padding-left: 14px;
+  }
+
+  .vibe-description {
+    padding-left: 34px;
+    padding-right: 12px;
+  }
+
+  .vibe-toast {
+    justify-content: space-between;
+    text-align: left;
+  }
+}
+
+.vibe-add-item .vibe-add-input:focus,
+.vibe-add-list .vibe-add-input:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}

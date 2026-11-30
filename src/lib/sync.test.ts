@@ -4,7 +4,10 @@ import {
   getDropboxBackupPath,
   getDropboxNativeCallbackUrl,
   getDropboxVaultFolder,
+  executeVibeSync,
   executeWorkspaceSync,
+  getDropboxVibePath,
+  getWebDAVVibePath,
   isDropboxNativeCallbackUrl,
   isNativeDropboxOAuthState,
   mergeSyncState,
@@ -15,6 +18,7 @@ import {
 import { initialState } from './anchors'
 import type { AnchorState } from './anchors'
 import { serializeWorkspaceExport } from './workspace'
+import { addVibeItem, addVibeList, deleteVibeItem, initialVibeState, parseVibeExport, serializeVibeExport } from './vibe'
 
 describe('timestamp-aware CRDT merge', () => {
   it('merges records preferring the newer timestamp', () => {
@@ -284,5 +288,86 @@ describe('Dropbox configuration', () => {
     expect(settings.provider).toBe('none')
     expect(settings.vaultName).toBe('Anchor')
     expect(settings.dropboxAppKey).toBeTruthy()
+  })
+})
+
+describe('Vibe sync', () => {
+  const webdavSettings = {
+    enabled: true,
+    provider: 'webdav' as const,
+    vaultName: 'Anchor',
+    autoSyncOnStartup: false,
+    autoSyncIntervalMinutes: 0,
+    webdavUrl: 'https://sync.example.test',
+  }
+
+  it('puts vibe-vault.json next to the main vault file', () => {
+    expect(getDropboxVibePath('My vault')).toBe('/My_vault/vibe-vault.json')
+    expect(getDropboxVibePath('Anchor', '/Custom/Place/anchor-vault.json')).toBe('/Custom/Place/vibe-vault.json')
+    expect(getDropboxVibePath('Anchor', '/anchor-vault.json')).toBe('/Anchor/vibe-vault.json')
+    expect(getWebDAVVibePath('Anchor')).toBe('/vibe-vault.json')
+    expect(getWebDAVVibePath('Anchor', '/notes/main.json')).toBe('/notes/vibe-vault.json')
+  })
+
+  it('round trips through WebDAV and merges the remote copy', async () => {
+    const base = addVibeList(initialVibeState, 'Books', '2026-01-01T00:00:00.000Z').state
+    const remote = addVibeItem(base, base.lists[0].id, 'Remote item', '2026-01-02T00:00:00.000Z').state
+    const urls: string[] = []
+    let uploaded = ''
+
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      urls.push(`${init?.method} ${url}`)
+      if (init?.method === 'GET') return new Response(serializeVibeExport(remote), { status: 200, headers: { ETag: '"a"' } })
+      uploaded = new TextDecoder().decode(init?.body as Uint8Array)
+      return new Response(null, { status: 200 })
+    }))
+
+    try {
+      const result = await executeVibeSync(base, webdavSettings)
+      expect(result.success).toBe(true)
+      expect(urls).toEqual([
+        'GET https://sync.example.test/vibe-vault.json',
+        'PUT https://sync.example.test/vibe-vault.json',
+      ])
+      expect(result.mergedState?.items.map((i) => i.title)).toEqual(['Remote item'])
+      expect(parseVibeExport(uploaded).state.items).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('applies a remote tombstone to a local Item', async () => {
+    const withList = addVibeList(initialVibeState, 'Books', '2026-01-01T00:00:00.000Z').state
+    const local = addVibeItem(withList, withList.lists[0].id, 'Doomed', '2026-01-02T00:00:00.000Z').state
+    const remote = deleteVibeItem(local, local.items[0].id, '2026-01-03T00:00:00.000Z')
+
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => (
+      init?.method === 'GET'
+        ? new Response(serializeVibeExport(remote), { status: 200 })
+        : new Response(null, { status: 200 })
+    )))
+
+    try {
+      const result = await executeVibeSync(local, webdavSettings)
+      expect(result.success).toBe(true)
+      expect(result.mergedState?.items).toHaveLength(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('creates the file when missing and reports failures without merged data', async () => {
+    const local = addVibeList(initialVibeState, 'Books', '2026-01-01T00:00:00.000Z').state
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => (
+      new Response(null, { status: init?.method === 'GET' ? 404 : 500 })
+    )))
+
+    try {
+      const result = await executeVibeSync(local, webdavSettings)
+      expect(result.success).toBe(false)
+      expect(result.mergedState).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
