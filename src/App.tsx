@@ -66,6 +66,7 @@ import {
   Sunrise,
   Trash2,
   Upload,
+  Zap,
   UserRound,
   Video as VideoIcon,
   WandSparkles,
@@ -134,6 +135,9 @@ import {
 import type { UserProfile, WorkspacePreferences } from './lib/workspace'
 import { listDrafts, readDraft, removeDraft, writeDraft } from './lib/drafts'
 import type { DraftKind } from './lib/drafts'
+import VibeMode from './VibeMode'
+import { mergeVibeState, readAppMode, readVibeState, writeAppMode, writeVibeState } from './lib/vibe'
+import type { AppMode, VibeState } from './lib/vibe'
 import { hashPin, isValidPin, readSecuritySettings, verifyPin, writeSecuritySettings } from './lib/security'
 import type { SecuritySettings } from './lib/security'
 import { getDailyGreeting } from './lib/greetings'
@@ -148,6 +152,7 @@ import {
   completeDropboxOAuth,
   DEFAULT_DROPBOX_APP_KEY,
   DEFAULT_VAULT_NAME,
+  executeVibeSync,
   executeWorkspaceSync,
   extractDropboxOAuthToken,
   getDropboxNativeCallbackUrl,
@@ -1012,6 +1017,8 @@ function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
 function App() {
   const [initialRoute] = useState<AppRoute>(() => readAppRoute())
   const [state, setState] = useState<AnchorState>(() => readAnchorState())
+  const [appMode, setAppMode] = useState<AppMode>(() => readAppMode())
+  const [vibe, setVibe] = useState<VibeState>(() => readVibeState())
   const [profile, setProfile] = useState<UserProfile>(() => readUserProfile())
   const [security, setSecurity] = useState<SecuritySettings>(() => readSecuritySettings())
   const [isLocked, setIsLocked] = useState(() => Boolean(readSecuritySettings().pinHash))
@@ -1055,6 +1062,8 @@ function App() {
   const searchWrapRef = useRef<HTMLDivElement>(null)
   const notificationWrapRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef(state)
+  const vibeRef = useRef(vibe)
+  const appModeRef = useRef(appMode)
   const profileRef = useRef(profile)
   const aiSettingsRef = useRef(aiSettings)
   const themeRef = useRef(theme)
@@ -1068,6 +1077,16 @@ function App() {
   useEffect(() => {
     stateRef.current = state
   }, [state])
+
+  useEffect(() => {
+    vibeRef.current = vibe
+    writeVibeState(vibe)
+  }, [vibe])
+
+  useEffect(() => {
+    appModeRef.current = appMode
+    writeAppMode(appMode)
+  }, [appMode])
 
   useEffect(() => {
     profileRef.current = profile
@@ -1196,6 +1215,42 @@ function App() {
     await startDropboxOAuth(appKey, false)
   }
 
+  const syncVibeFile = async (
+    currentSync: SyncSettings,
+    tokenUpdates: Partial<SyncSettings> | undefined,
+    mainFailed: boolean,
+    isManual: boolean,
+  ) => {
+    let failure: string | undefined
+    let updates: Partial<SyncSettings> | undefined
+
+    try {
+      const vibeResult = await executeVibeSync(vibeRef.current, { ...currentSync, ...tokenUpdates })
+      updates = vibeResult.updatedSyncSettings
+      if (vibeResult.success && vibeResult.mergedState) {
+        const remoteMerged = vibeResult.mergedState
+        setVibe((current) => mergeVibeState(current, remoteMerged))
+      } else if (!vibeResult.success) {
+        failure = vibeResult.message
+      }
+    } catch (err) {
+      failure = err instanceof Error ? err.message : 'Sync failed.'
+    }
+
+    if (failure === undefined) return
+
+    const message = `Vibe sync failed: ${failure}`
+    setSyncSettings((prev) => ({
+      ...prev,
+      ...updates,
+      lastSyncStatus: 'error',
+      lastSyncMessage: mainFailed && prev.lastSyncMessage ? `${prev.lastSyncMessage} · ${message}` : message,
+    }))
+    if (isManual) {
+      showToast(message)
+    }
+  }
+
   const triggerSync = useCallback(async (isManual = false) => {
     if (syncInFlightRef.current) {
       if (isManual) {
@@ -1219,6 +1274,9 @@ function App() {
       lastSyncStatus: 'syncing',
       lastSyncMessage: 'Pulling the latest vault changes…',
     }))
+
+    let mainFailed = false
+    let mainTokenUpdates: Partial<SyncSettings> | undefined
 
     try {
       const runSyncPipeline = (
@@ -1280,6 +1338,8 @@ function App() {
         result = await runSyncPipeline(syncState, syncProfile, syncPreferences)
       }
 
+      mainTokenUpdates = result.updatedSyncSettings
+
       // Keep a successfully pulled/merged snapshot locally even if the push
       // fails. The next sync can then retry the upload without losing context.
       if (result.mergedState) {
@@ -1308,12 +1368,14 @@ function App() {
           lastSyncStatus: 'error',
           lastSyncMessage: result.message,
         }))
+        mainFailed = true
         if (isManual) {
           showToast(`Sync failed: ${result.message}`)
         }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sync failed.'
+      mainFailed = true
       setSyncSettings((prev) => ({
         ...prev,
         lastSyncStatus: 'error',
@@ -1323,6 +1385,9 @@ function App() {
         showToast(`Sync error: ${msg}`)
       }
     } finally {
+      // The Vibe file always syncs after the main vault, in either mode. A
+      // failure on either side never blocks the other or wipes local data.
+      await syncVibeFile(currentSync, mainTokenUpdates, mainFailed, isManual)
       syncInFlightRef.current = false
       setSyncBusy(false)
     }
@@ -1983,6 +2048,10 @@ function App() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (appModeRef.current === 'vibe') {
+        return
+      }
+
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         navigate('all')
@@ -2472,6 +2541,13 @@ function App() {
     showToast(`I’ll call you ${name} from here on.`)
   }
 
+  const switchMode = (nextMode: AppMode) => {
+    setSearchPaletteOpen(false)
+    setNotificationsOpen(false)
+    setMobileMenuOpen(false)
+    setAppMode(nextMode)
+  }
+
   const savePin = async (pin: string): Promise<void> => {
     const pinHash = await hashPin(pin)
 
@@ -2598,6 +2674,41 @@ function App() {
             setSpotlightAnchorId(undefined)
           }
         }}
+      />
+    )
+  }
+
+  if (appMode === 'vibe') {
+    const syncOn = syncSettings.enabled && syncSettings.provider !== 'none'
+
+    return (
+      <VibeMode
+        state={vibe}
+        onStateChange={setVibe}
+        profileName={profile.name}
+        rootClassName={`${themeClassNames(theme)} ${isNativeApp() && getAppPlatform() === 'android' ? 'native-android' : ''}`}
+        theme={theme}
+        nextThemeLabel={themeLabel(theme)}
+        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(currentTheme))}
+        onThemeChange={changeTheme}
+        onSwitchMode={() => switchMode('full')}
+        syncEnabled={syncOn}
+        syncProvider={syncSettings.provider}
+        syncBusy={syncBusy}
+        syncStatus={syncSettings.lastSyncStatus}
+        syncMessage={syncSettings.lastSyncMessage}
+        syncedAtLabel={syncSettings.lastSyncedAt ? formatUpdatedAt(syncSettings.lastSyncedAt, relativeTimeNow) : undefined}
+        onSync={() => void triggerSync(true)}
+        onOpenFullSettings={() => {
+          switchMode('full')
+          openSettings()
+        }}
+        hasPin={Boolean(security.pinHash)}
+        onSaveProfileName={(name) => saveProfile({ name })}
+        onSavePin={savePin}
+        onRemovePin={removePin}
+        onLockNow={() => setIsLocked(true)}
+        notice={toast}
       />
     )
   }
@@ -3132,6 +3243,15 @@ function App() {
                 {syncSettings.lastSyncStatus === 'error' && <span className="sync-status-dot error" />}
               </button>
             )}
+            <button
+              className="icon-button mode-switch"
+              type="button"
+              aria-label="Switch to Vibe mode"
+              title="Switch to Vibe mode"
+              onClick={() => switchMode('vibe')}
+            >
+              <Zap size={18} />
+            </button>
             <button
               className={`icon-button theme-toggle theme-toggle-${theme}`}
               type="button"

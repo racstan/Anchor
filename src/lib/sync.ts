@@ -1,6 +1,8 @@
 import { normalizeAnchorState } from './anchors'
 import type { AnchorState } from './anchors'
 import type { UserProfile, WorkspacePreferences } from './workspace'
+import type { VibeState } from './vibe'
+import { mergeVibeState, parseVibeExport, serializeVibeExport } from './vibe'
 import { mergeWorkspacePreferences, mergeWorkspaceProfile, parseWorkspaceExport, serializeWorkspaceExport } from './workspace'
 
 export type SyncProviderType = 'none' | 'dropbox' | 'webdav'
@@ -561,8 +563,15 @@ export async function uploadDropboxVault(
   _customPath?: string,
   expectedRevision?: string | null,
 ): Promise<void> {
-  const path = getDropboxBackupPath(vaultName)
+  await uploadDropboxFile(accessToken, getDropboxBackupPath(vaultName), content, expectedRevision)
+}
 
+async function uploadDropboxFile(
+  accessToken: string,
+  path: string,
+  content: string,
+  expectedRevision?: string | null,
+): Promise<void> {
   const response = await fetch('https://content.dropboxapi.com/2/files/upload', {
     method: 'POST',
     headers: {
@@ -648,10 +657,12 @@ interface WebDAVVaultSnapshot {
   etag?: string
 }
 
-async function downloadWebDAVVaultSnapshot(settings: SyncSettings): Promise<WebDAVVaultSnapshot | null> {
+async function downloadWebDAVVaultSnapshot(
+  settings: SyncSettings,
+  path = normalizeWebDAVPath(settings.vaultName, ''),
+): Promise<WebDAVVaultSnapshot | null> {
   if (!settings.webdavUrl) throw new Error('WebDAV URL is required.')
 
-  const path = normalizeWebDAVPath(settings.vaultName, '')
   const fullUrl = settings.webdavUrl.replace(/\/+$/, '') + path
   const headers: HeadersInit = {}
 
@@ -683,10 +694,10 @@ export async function uploadWebDAVVault(
   settings: SyncSettings,
   content: string,
   expectedEtag?: string | null,
+  path = normalizeWebDAVPath(settings.vaultName, ''),
 ): Promise<void> {
   if (!settings.webdavUrl) throw new Error('WebDAV URL is required.')
 
-  const path = normalizeWebDAVPath(settings.vaultName, '')
   const fullUrl = settings.webdavUrl.replace(/\/+$/, '') + path
   const headers: HeadersInit = {
     'Content-Type': 'application/json; charset=utf-8',
@@ -887,6 +898,131 @@ export async function executeWorkspaceSync(
       ...(mergedState ? { mergedState } : {}),
       ...(mergedProfile ? { mergedProfile } : {}),
       ...(mergedPreferences ? { mergedPreferences } : {}),
+      ...(updatedSyncSettings ? { updatedSyncSettings } : {}),
+      timestamp,
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// Vibe mode sync: vibe-vault.json next to the main vault file
+// -------------------------------------------------------------
+
+export const VIBE_BACKUP_FILE = 'vibe-vault.json'
+
+function directoryOf(path: string): string {
+  const index = path.lastIndexOf('/')
+  return index <= 0 ? '' : path.slice(0, index)
+}
+
+// Same Dropbox folder as the main vault file; a custom dropboxPath wins by
+// using its directory.
+export function getDropboxVibePath(vaultName = DEFAULT_VAULT_NAME, dropboxPath?: string): string {
+  const custom = dropboxPath?.trim()
+  const directory = custom && custom.startsWith('/') && directoryOf(custom)
+    ? directoryOf(custom)
+    : getDropboxVaultFolder(vaultName)
+  return `${directory}/${VIBE_BACKUP_FILE}`
+}
+
+// Same WebDAV directory as the main vault path.
+export function getWebDAVVibePath(vaultName = DEFAULT_VAULT_NAME, customPath?: string): string {
+  return `${directoryOf(normalizeWebDAVPath(vaultName, customPath))}/${VIBE_BACKUP_FILE}`
+}
+
+export interface VibeSyncResult {
+  success: boolean
+  message: string
+  mergedState?: VibeState
+  updatedSyncSettings?: Partial<SyncSettings>
+  timestamp: string
+}
+
+export async function executeVibeSync(
+  localVibe: VibeState,
+  settings: SyncSettings,
+  options: SyncOptions = {},
+): Promise<VibeSyncResult> {
+  const timestamp = new Date().toISOString()
+
+  if (!settings.enabled || settings.provider === 'none') {
+    return { success: false, message: 'Cloud sync is not enabled.', timestamp }
+  }
+
+  let mergedState: VibeState | undefined
+  let updatedSyncSettings: Partial<SyncSettings> | undefined
+
+  try {
+    const effectiveSettings = normalizeSyncSettings(settings)
+    let dropboxAccessToken: string | undefined
+    const dropboxPath = getDropboxVibePath(effectiveSettings.vaultName, effectiveSettings.dropboxPath)
+    const webdavPath = getWebDAVVibePath(effectiveSettings.vaultName)
+
+    if (effectiveSettings.provider === 'dropbox') {
+      const usableToken = await getUsableDropboxToken(effectiveSettings)
+      dropboxAccessToken = usableToken.accessToken
+      updatedSyncSettings = usableToken.updatedSettings
+      await ensureDropboxFolder(dropboxAccessToken, effectiveSettings.vaultName)
+    }
+
+    const providerLabel = effectiveSettings.provider === 'dropbox' ? 'Dropbox' : 'WebDAV'
+    let conflictRetry = 0
+
+    while (true) {
+      let remotePayload: string | null = null
+      let expectedDropboxRevision: string | null | undefined
+      let expectedWebDAVTag: string | null | undefined
+
+      options.onPhase?.('pulling')
+
+      if (effectiveSettings.provider === 'dropbox' && dropboxAccessToken) {
+        const snapshot = await downloadDropboxFile(dropboxAccessToken, dropboxPath)
+        remotePayload = snapshot?.content ?? null
+        expectedDropboxRevision = snapshot ? snapshot.revision : null
+      } else if (effectiveSettings.provider === 'webdav') {
+        const snapshot = await downloadWebDAVVaultSnapshot(effectiveSettings, webdavPath)
+        remotePayload = snapshot?.content ?? null
+        expectedWebDAVTag = snapshot?.etag ?? (snapshot ? undefined : null)
+      }
+
+      options.onPhase?.('merging')
+      mergedState = localVibe
+      if (remotePayload !== null) {
+        mergedState = mergeVibeState(localVibe, parseVibeExport(remotePayload).state)
+      }
+
+      options.onPhase?.('pushing')
+      const uploadContent = serializeVibeExport(mergedState)
+
+      try {
+        if (effectiveSettings.provider === 'dropbox' && dropboxAccessToken) {
+          await uploadDropboxFile(dropboxAccessToken, dropboxPath, uploadContent, expectedDropboxRevision)
+        } else if (effectiveSettings.provider === 'webdav') {
+          await uploadWebDAVVault(effectiveSettings, uploadContent, expectedWebDAVTag, webdavPath)
+        }
+      } catch (error) {
+        if (isSyncConflictError(error) && conflictRetry < 2) {
+          conflictRetry += 1
+          continue
+        }
+        throw error
+      }
+
+      break
+    }
+
+    return {
+      success: true,
+      message: `Vibe synced with ${providerLabel} (${VIBE_BACKUP_FILE})`,
+      mergedState,
+      updatedSyncSettings,
+      timestamp,
+    }
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : 'Unknown sync failure.'
+    return {
+      success: false,
+      message: errorMsg,
       ...(updatedSyncSettings ? { updatedSyncSettings } : {}),
       timestamp,
     }
