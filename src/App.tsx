@@ -766,7 +766,7 @@ function buildReminderNotificationContent(
 
 interface OnboardingViewProps {
   theme: Theme
-  onComplete: (name: string, keepExamples: boolean, pin?: string) => Promise<void>
+  onComplete: (name: string, keepExamples: boolean, mode: AppMode, pin?: string) => Promise<void>
   onRestoreFromDropbox: () => Promise<void>
   restoreStatus?: SyncSettings['lastSyncStatus']
   restoreMessage?: string
@@ -775,6 +775,7 @@ interface OnboardingViewProps {
 function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus, restoreMessage }: OnboardingViewProps) {
   const [name, setName] = useState('')
   const [starterChoice, setStarterChoice] = useState<'examples' | 'fresh'>('fresh')
+  const [modeChoice, setModeChoice] = useState<AppMode>('full')
   const [pin, setPin] = useState('')
   const [pinConfirmation, setPinConfirmation] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -806,7 +807,7 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
     setError(undefined)
 
     try {
-      await onComplete(trimmedName, starterChoice === 'examples', pin || undefined)
+      await onComplete(trimmedName, modeChoice === 'full' && starterChoice === 'examples', modeChoice, pin || undefined)
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Anchor could not finish setting up this device.')
       setIsSubmitting(false)
@@ -841,7 +842,28 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
         <h1>Let&apos;s make this yours.</h1>
         <p className="onboarding-copy">Before we put anything down, what should Anchor call you?</p>
         <form className="onboarding-form" onSubmit={handleSubmit}>
-          <div className="onboarding-choice-group" role="group" aria-label="Choose how to begin">
+          <div className="onboarding-choice-group" role="group" aria-label="Choose where to start">
+            <span className="onboarding-choice-label">Where would you like to start?</span>
+            <button
+              className={`onboarding-choice ${modeChoice === 'full' ? 'selected' : ''}`}
+              type="button"
+              aria-pressed={modeChoice === 'full'}
+              onClick={() => setModeChoice('full')}
+            >
+              <span className="onboarding-choice-mark" />
+              <span><strong>Full Anchor</strong><small>Anchors, projects, decisions, notes and your journal.</small></span>
+            </button>
+            <button
+              className={`onboarding-choice ${modeChoice === 'vibe' ? 'selected' : ''}`}
+              type="button"
+              aria-pressed={modeChoice === 'vibe'}
+              onClick={() => setModeChoice('vibe')}
+            >
+              <span className="onboarding-choice-mark" />
+              <span><strong>Vibe mode</strong><small>Just Lists of Items. Switch any time from the top bar.</small></span>
+            </button>
+          </div>
+          {modeChoice === 'full' && <div className="onboarding-choice-group" role="group" aria-label="Choose how to begin">
             <span className="onboarding-choice-label">How would you like to begin?</span>
             <button
               className={`onboarding-choice ${starterChoice === 'fresh' ? 'selected' : ''}`}
@@ -861,7 +883,7 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
               <span className="onboarding-choice-mark" />
               <span><strong>A few examples</strong><small>Keep gentle starter anchors to explore.</small></span>
             </button>
-          </div>
+          </div>}
           <label className="form-field" htmlFor="onboarding-name">
             <span>Your name</span>
             <input
@@ -1549,6 +1571,8 @@ function App() {
         if (restoringBeforeSetup && result.mergedProfile?.name.trim()) {
           setActiveView('home')
         }
+        // Bring the Vibe Lists along too, so a restored device has both modes.
+        await syncVibeFile(connectedSettings, result.updatedSyncSettings, false, false)
         showToast(result.message)
       } catch (setupError) {
         const setupMessage = setupError instanceof Error ? setupError.message : 'Dropbox vault setup failed.'
@@ -2660,7 +2684,7 @@ function App() {
         onRestoreFromDropbox={restoreFromDropbox}
         restoreStatus={syncSettings.lastSyncStatus}
         restoreMessage={syncSettings.lastSyncMessage}
-        onComplete={async (name, keepExamples, pin) => {
+        onComplete={async (name, keepExamples, mode, pin) => {
           if (pin) {
             await savePin(pin)
           } else {
@@ -2673,6 +2697,7 @@ function App() {
             setState({ anchors: [], projects: [], decisions: [], notes: [], journals: [] })
             setSpotlightAnchorId(undefined)
           }
+          setAppMode(mode)
         }}
       />
     )
