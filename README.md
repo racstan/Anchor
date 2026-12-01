@@ -94,3 +94,7 @@ The most useful references reviewed were:
 - [modern-desktop-app-template](https://github.com/elibroftw/modern-desktop-app-template) — CC0 Tauri 2 + React 19 shell reference
 
 Anchor uses those as implementation references rather than importing an unrelated admin shell wholesale.
+
+## License
+
+Anchor is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may use, copy, modify and share it for any purpose except offering a product or service that competes with Anchor. Each version becomes available under the Apache License 2.0 two years after it is released.
