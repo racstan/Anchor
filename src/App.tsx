@@ -136,6 +136,9 @@ import type { UserProfile, WorkspacePreferences } from './lib/workspace'
 import { listDrafts, readDraft, removeDraft, writeDraft } from './lib/drafts'
 import type { DraftKind } from './lib/drafts'
 import VibeMode from './VibeMode'
+import { PlanCard, PlanProvider, PlusBadge } from './PlanUI'
+import { usePlan, usePlanController } from './planState'
+import { effectiveTheme } from './lib/plan'
 import { mergeVibeState, readAppMode, readVibeState, writeAppMode, writeVibeState } from './lib/vibe'
 import type { AppMode, VibeState } from './lib/vibe'
 import { hashPin, isValidPin, readSecuritySettings, verifyPin, writeSecuritySettings } from './lib/security'
@@ -328,16 +331,14 @@ function themeClassNames(theme: Theme): string {
   return theme === 'dusk' ? 'theme-dusk theme-dark' : 'theme-dark'
 }
 
-function nextTheme(theme: Theme): Theme {
-  if (theme === 'light') return 'dusk'
+function nextTheme(theme: Theme, plus: boolean): Theme {
+  if (theme === 'light') return plus ? 'dusk' : 'dark'
   if (theme === 'dusk') return 'dark'
   return 'light'
 }
 
-function themeLabel(theme: Theme): string {
-  if (theme === 'light') return 'Dusk'
-  if (theme === 'dusk') return 'Dark'
-  return 'Light'
+function themeLabel(theme: Theme, plus: boolean): string {
+  return nextTheme(theme, plus) === 'dusk' ? 'Dusk' : nextTheme(theme, plus) === 'dark' ? 'Dark' : 'Light'
 }
 
 function viewLabel(view: View): string {
@@ -1037,6 +1038,17 @@ function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
 }
 
 function App() {
+  const plan = usePlanController()
+
+  return (
+    <PlanProvider controller={plan}>
+      <AnchorApp />
+    </PlanProvider>
+  )
+}
+
+function AnchorApp() {
+  const plan = usePlan()
   const [initialRoute] = useState<AppRoute>(() => readAppRoute())
   const [state, setState] = useState<AnchorState>(() => readAnchorState())
   const [appMode, setAppMode] = useState<AppMode>(() => readAppMode())
@@ -1057,7 +1069,10 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
     readStoredBoolean(SIDEBAR_STORAGE_KEY, false),
   )
+  const plusActive = plan.plus
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme())
+  // Dusk is part of Plus; without it a device on Dusk shows Dark (the saved choice is kept).
+  const shownTheme = effectiveTheme(theme, plan.plus)
   const [workspacePreferencesUpdatedAt, setWorkspacePreferencesUpdatedAt] = useState<string | undefined>(() =>
     readStoredTimestamp(WORKSPACE_PREFERENCES_UPDATED_AT_KEY),
   )
@@ -1093,6 +1108,10 @@ function App() {
   const notificationSettingsRef = useRef(notificationSettings)
   const workspacePreferencesUpdatedAtRef = useRef(workspacePreferencesUpdatedAt)
   const syncSettingsRef = useRef(syncSettings)
+  const planRef = useRef(plan)
+  useEffect(() => {
+    planRef.current = plan
+  })
   const syncInFlightRef = useRef(false)
   const dropboxCallbackHandledRef = useRef(false)
 
@@ -1214,6 +1233,12 @@ function App() {
     setTheme(nextTheme)
   }
 
+  // Dusk needs Plus: a locked choice explains instead of switching.
+  const chooseTheme = (nextChoice: Theme) => {
+    if (nextChoice === 'dusk') plan.gate('dusk', () => changeTheme('dusk'))
+    else changeTheme(nextChoice)
+  }
+
   const changeSidebarCollapsed = (nextValue: boolean | ((currentValue: boolean) => boolean)) => {
     touchWorkspacePreferences()
     setSidebarCollapsed(nextValue)
@@ -1285,6 +1310,14 @@ function App() {
     if (!currentSync.enabled || currentSync.provider === 'none') {
       if (isManual) {
         showToast('Enable cloud sync in Settings to sync your vault.')
+      }
+      return
+    }
+
+    // Cloud sync is part of Plus. Background syncs pause quietly; a tap explains.
+    if (!planRef.current.isPlus()) {
+      if (isManual) {
+        planRef.current.showExplainer('sync')
       }
       return
     }
@@ -1764,10 +1797,10 @@ function App() {
   }, [readNotificationIds])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark'
-    document.body.dataset.theme = theme
-    const themeColor = theme === 'dark' ? '#090b11' : theme === 'dusk' ? '#15131c' : '#f6f7fb'
+    document.documentElement.dataset.theme = shownTheme
+    document.documentElement.style.colorScheme = shownTheme === 'light' ? 'light' : 'dark'
+    document.body.dataset.theme = shownTheme
+    const themeColor = shownTheme === 'dark' ? '#090b11' : shownTheme === 'dusk' ? '#15131c' : '#f6f7fb'
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColor))
 
     try {
@@ -1775,7 +1808,7 @@ function App() {
     } catch {
       // Persistence is optional when storage is unavailable.
     }
-  }, [theme])
+  }, [theme, shownTheme])
 
   useEffect(() => {
     if (!toast) {
@@ -1957,12 +1990,13 @@ function App() {
     const content = buildReminderNotificationContent(state.anchors, notificationSettings)
     const isAndroidNative = isNativeApp() && getAppPlatform() === 'android'
 
+    // Scheduled reminders are part of Plus; without it nothing is scheduled (settings are kept).
     if (isAndroidNative) {
-      void scheduleNativeReminderNotifications(notificationSettings, content)
+      void scheduleNativeReminderNotifications(plusActive ? notificationSettings : { ...notificationSettings, enabled: false }, content)
       return undefined
     }
 
-    if (!content || !notificationsHaveReminder(notificationSettings)) {
+    if (!plusActive || !content || !notificationsHaveReminder(notificationSettings)) {
       return undefined
     }
 
@@ -1987,7 +2021,7 @@ function App() {
       cancelled = true
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [notificationSettings, state.anchors])
+  }, [notificationSettings, state.anchors, plusActive])
 
   useEffect(() => {
     if (pendingPinnedAnchors.length < 2) {
@@ -2161,6 +2195,10 @@ function App() {
   }
 
   const enableNotifications = async () => {
+    if (!planRef.current.isPlus()) {
+      planRef.current.showExplainer('reminders')
+      return
+    }
     const granted = await requestNotificationPermission()
     if (!granted) {
       showToast('Notifications are unavailable or blocked in this browser or device settings.')
@@ -2545,6 +2583,15 @@ function App() {
     navigate('settings')
   }
 
+  // "I have a key" in the Plus explainer: Full mode shows Settings (Vibe mode handles its own).
+  const planKeyRequest = plan.keyRequest
+  useEffect(() => {
+    if (planKeyRequest > 0 && appMode === 'full') {
+      navigate('settings')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planKeyRequest])
+
   const openAISettings = () => {
     setIsComposerOpen(false)
     setEditingAnchor(undefined)
@@ -2674,13 +2721,13 @@ function App() {
   }
 
   if (isLocked && security.pinHash) {
-    return <PinLockView theme={theme} name={profile.name} onUnlock={unlockWithPin} onReset={resetDevice} />
+    return <PinLockView theme={shownTheme} name={profile.name} onUnlock={unlockWithPin} onReset={resetDevice} />
   }
 
   if (!profile.name.trim()) {
     return (
       <OnboardingView
-        theme={theme}
+        theme={shownTheme}
         onRestoreFromDropbox={restoreFromDropbox}
         restoreStatus={syncSettings.lastSyncStatus}
         restoreMessage={syncSettings.lastSyncMessage}
@@ -2711,11 +2758,11 @@ function App() {
         state={vibe}
         onStateChange={setVibe}
         profileName={profile.name}
-        rootClassName={`${themeClassNames(theme)} ${isNativeApp() && getAppPlatform() === 'android' ? 'native-android' : ''}`}
-        theme={theme}
-        nextThemeLabel={themeLabel(theme)}
-        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(currentTheme))}
-        onThemeChange={changeTheme}
+        rootClassName={`${themeClassNames(shownTheme)} ${isNativeApp() && getAppPlatform() === 'android' ? 'native-android' : ''}`}
+        theme={shownTheme}
+        nextThemeLabel={themeLabel(shownTheme, plan.plus)}
+        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
+        onThemeChange={chooseTheme}
         onSwitchMode={() => switchMode('full')}
         syncEnabled={syncOn}
         syncProvider={syncSettings.provider}
@@ -2730,13 +2777,23 @@ function App() {
             : Boolean(syncSettings.dropboxAccessToken?.trim() || syncSettings.dropboxRefreshToken?.trim())
         }
         onToggleSync={(enabled) => {
+          if (enabled && !plan.plus) {
+            plan.showExplainer('sync')
+            return
+          }
           const nextSettings = normalizeSyncSettings({ ...syncSettingsRef.current, enabled })
           // triggerSync reads the ref, so update it now rather than after render.
           syncSettingsRef.current = nextSettings
           setSyncSettings(nextSettings)
           if (enabled) void triggerSync(true)
         }}
-        onConnectDropbox={restoreFromDropbox}
+        onConnectDropbox={async () => {
+          if (!plan.plus) {
+            plan.showExplainer('sync')
+            return
+          }
+          await restoreFromDropbox()
+        }}
         onOpenFullSettings={() => {
           switchMode('full')
           openSettings()
@@ -2895,8 +2952,8 @@ function App() {
         availableModels={availableModels}
         modelsLoading={modelsLoading}
         modelsError={modelsError}
-        theme={theme}
-        onThemeChange={changeTheme}
+        theme={shownTheme}
+        onThemeChange={chooseTheme}
         onSettingsChange={updateAISettings}
         onNotificationsChange={updateNotificationSettings}
         onEnableNotifications={enableNotifications}
@@ -2971,7 +3028,7 @@ function App() {
   const isAndroidNative = isNativeApp() && getAppPlatform() === 'android'
 
   return (
-    <div className={`anchor-app ${themeClassNames(theme)} ${isAndroidNative ? 'native-android' : ''}`}>
+    <div className={`anchor-app ${themeClassNames(shownTheme)} ${isAndroidNative ? 'native-android' : ''}`}>
       <aside id="app-sidebar" className={`sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
           <button
@@ -3291,13 +3348,13 @@ function App() {
               <Zap size={18} />
             </button>
             <button
-              className={`icon-button theme-toggle theme-toggle-${theme}`}
+              className={`icon-button theme-toggle theme-toggle-${shownTheme}`}
               type="button"
-              aria-label={`Switch to ${themeLabel(theme)} theme`}
-              title={`Switch to ${themeLabel(theme)} theme`}
-              onClick={() => changeTheme((currentTheme) => nextTheme(currentTheme))}
+              aria-label={`Switch to ${themeLabel(shownTheme, plan.plus)} theme`}
+              title={`Switch to ${themeLabel(shownTheme, plan.plus)} theme`}
+              onClick={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
             >
-              {theme === 'dark' ? <Sun size={18} /> : theme === 'dusk' ? <Moon size={18} /> : <MoonStar size={18} />}
+              {shownTheme === 'dark' ? <Sun size={18} /> : shownTheme === 'dusk' ? <Moon size={18} /> : <MoonStar size={18} />}
             </button>
             <button className="top-avatar" type="button" aria-label="Open account settings" onClick={openSettings}>
               {profileInitial(profile.name)}
@@ -4586,6 +4643,7 @@ interface AnchorAttachmentEditorProps {
 }
 
 function AnchorAttachmentEditor({ attachments, originalAttachmentIds = [], onChange }: AnchorAttachmentEditorProps) {
+  const plan = usePlan()
   const originalAttachmentIdSet = useMemo(() => new Set(originalAttachmentIds), [originalAttachmentIds])
   const [linkName, setLinkName] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
@@ -4644,6 +4702,10 @@ function AnchorAttachmentEditor({ attachments, originalAttachmentIds = [], onCha
   const addLink = () => {
     const trimmedUrl = linkUrl.trim()
     if (!trimmedUrl) return
+    if (!plan.plus) {
+      plan.showExplainer('attachments')
+      return
+    }
 
     try {
       const parsedUrl = new URL(trimmedUrl)
@@ -4677,12 +4739,18 @@ function AnchorAttachmentEditor({ attachments, originalAttachmentIds = [], onCha
           <small>Keep a useful picture, video, audio clip, document, or link with this record.</small>
         </div>
         <label className={`attachment-file-button ${isAddingFiles ? 'busy' : ''}`}>
-          <Upload size={14} /> {isAddingFiles ? 'Adding…' : 'Add file'}
+          <Upload size={14} /> {isAddingFiles ? 'Adding…' : 'Add file'} <PlusBadge show={!plan.plus} />
           <input
             ref={fileInputRef}
             type="file"
             multiple
             disabled={isAddingFiles}
+            onClick={(event) => {
+              if (!plan.plus) {
+                event.preventDefault()
+                plan.showExplainer('attachments')
+              }
+            }}
             onChange={(event) => void addFiles(event)}
           />
         </label>
@@ -4690,7 +4758,7 @@ function AnchorAttachmentEditor({ attachments, originalAttachmentIds = [], onCha
       <div className="attachment-link-row">
         <input value={linkName} onChange={(event) => setLinkName(event.target.value)} placeholder="Link name (optional)" aria-label="Attachment link name" />
         <input value={linkUrl} onChange={(event) => setLinkUrl(event.target.value)} placeholder="https://…" type="url" aria-label="Attachment URL" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addLink() } }} />
-        <button className="secondary-button" type="button" onClick={addLink} disabled={!linkUrl.trim()}><Link2 size={14} /> Add link</button>
+        <button className="secondary-button" type="button" onClick={addLink} disabled={!linkUrl.trim()}><Link2 size={14} /> Add link <PlusBadge show={!plan.plus} /></button>
       </div>
       {attachments.length > 0 && <AnchorAttachmentList attachments={attachments} compact onRemove={removeAttachment} />}
       {error && <div className="attachment-editor-error" role="alert"><CircleAlert size={13} /> <span>{error}</span></div>}
@@ -7810,6 +7878,7 @@ function SettingsView({
     }
   }
 
+  const plan = usePlan()
   const currentModelIsLoaded = availableModels.some((model) => model.id === settings.model)
 
   return (
@@ -7858,11 +7927,22 @@ function SettingsView({
           </form>
         </section>
 
+        <section className="settings-card plan-section">
+          <div className="settings-card-heading compact">
+            <span className="settings-card-icon profile"><Sparkles size={18} /></span>
+            <div>
+              <p className="eyebrow">02 — Free or Plus</p>
+              <h2>Plan</h2>
+            </div>
+          </div>
+          <PlanCard />
+        </section>
+
         <section className="settings-card appearance-card">
           <div className="settings-card-heading compact">
             <span className="settings-card-icon appearance"><Palette size={18} /></span>
             <div>
-              <p className="eyebrow">02 — The atmosphere</p>
+              <p className="eyebrow">03 — The atmosphere</p>
               <h2>Appearance</h2>
             </div>
           </div>
@@ -7872,7 +7952,7 @@ function SettingsView({
               <Sun size={15} /> Light
             </button>
             <button className={theme === 'dusk' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dusk')}>
-              <MoonStar size={15} /> Dusk
+              <MoonStar size={15} /> Dusk <PlusBadge show={!plan.plus} />
             </button>
             <button className={theme === 'dark' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dark')}>
               <Moon size={15} /> Dark
@@ -7884,7 +7964,7 @@ function SettingsView({
           <div className="settings-card-heading compact">
             <span className="settings-card-icon security"><KeyRound size={18} /></span>
             <div>
-              <p className="eyebrow">03 — Optional device lock</p>
+              <p className="eyebrow">04 — Optional device lock</p>
               <h2>{security.pinHash ? 'Change device PIN' : 'Set a device PIN'}</h2>
             </div>
           </div>
@@ -7948,7 +8028,7 @@ function SettingsView({
           <div className="settings-card-heading">
             <span className="settings-card-icon ai"><SlidersHorizontal size={18} /></span>
             <div>
-              <p className="eyebrow">04 — Decision companion</p>
+              <p className="eyebrow">05 — Decision companion</p>
               <h2>AI connection</h2>
               <span>Provider, model, endpoint, account, and API key sync when cloud sync is enabled. Only enable this with a sync vault you trust.</span>
             </div>
@@ -8052,8 +8132,8 @@ function SettingsView({
           <div className="settings-card-heading compact">
             <span className="settings-card-icon notifications"><Bell size={18} /></span>
             <div>
-              <p className="eyebrow">05 — Advanced nudges</p>
-              <h2>Notifications</h2>
+              <p className="eyebrow">06 — Advanced nudges</p>
+              <h2>Notifications <PlusBadge show={!plan.plus} /></h2>
             </div>
           </div>
           <p className="settings-card-copy">Choose what Anchor sends and when: a fixed time, selected days, or a repeating interval. Notifications are opt-in and Android keeps scheduled reminders with the OS.</p>
@@ -8215,7 +8295,7 @@ function SettingsView({
           <div className="settings-card-heading compact">
             <span className="settings-card-icon data"><Download size={18} /></span>
             <div>
-              <p className="eyebrow">08 — Keep your context close</p>
+              <p className="eyebrow">09 — Keep your context close</p>
               <h2>Workspace data</h2>
             </div>
           </div>
@@ -8257,7 +8337,7 @@ function SettingsView({
           <div className="settings-card-heading compact">
             <span className="settings-card-icon updates"><Sparkles size={18} /></span>
             <div>
-              <p className="eyebrow">06 — Always getting steadier</p>
+              <p className="eyebrow">07 — Always getting steadier</p>
               <h2>App updates &amp; about</h2>
             </div>
           </div>
@@ -8308,18 +8388,27 @@ function SettingsView({
           <div className="settings-card-heading compact">
             <span className="settings-card-icon sync"><Cloud size={18} /></span>
             <div>
-              <p className="eyebrow">07 — Shared across all your devices</p>
-              <h2>Cloud sync</h2>
+              <p className="eyebrow">08 — Shared across all your devices</p>
+              <h2>Cloud sync <PlusBadge show={!plan.plus} /></h2>
             </div>
           </div>
           <p className="settings-card-copy">
             Sync seamlessly between openSUSE Tumbleweed, Windows, macOS, Android phones, and tablets using Dropbox or WebDAV.
           </p>
+          {!plan.plus && (
+            <p className="plan-note">
+              Cloud sync is part of Anchor Plus. <button className="text-button" type="button" onClick={() => plan.showExplainer('sync')}>See what Plus includes</button>
+            </p>
+          )}
 
           <form
             className="settings-form-grid"
             onSubmit={(e) => {
               e.preventDefault()
+              if (syncDraft.provider !== 'none' && !plan.plus) {
+                plan.showExplainer('sync')
+                return
+              }
               onSaveSyncSettings(syncDraft)
             }}
           >
@@ -8399,6 +8488,10 @@ function SettingsView({
                           type="button"
                           disabled={dropboxOAuthInProgress || revokingDropbox}
                           onClick={() => {
+                            if (!plan.plus) {
+                              plan.showExplainer('sync')
+                              return
+                            }
                             const appKey = syncDraft.dropboxAppKey?.trim() || DEFAULT_DROPBOX_APP_KEY
                             onSaveSyncSettings(normalizeSyncSettings({
                               ...syncDraft,

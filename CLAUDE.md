@@ -20,6 +20,7 @@ AGENTS.md (imported above) covers the stack, deploy, release and the main comman
 - **Routing** is hand-rolled with the History API: `readAppRoute` and `appRoutePath` in `App.tsx`. A new top-level path also needs a rewrite in `vercel.json`, or a deep link to it returns 404 on Vercel.
 - **AI:** `ai.ts` holds the provider adapters and the tool-using agent loop. `ai-tools.ts` holds the read-only workspace tools. Browser calls go through `/api/anchor-ai`: `api/anchor-ai.ts` in production, and the same `handleAIProxy` from `vite-ai-proxy.ts` in dev and preview.
 - **Vibe mode** (terms in `GLOSSARY.md`, why in `docs/adr/0001-vibe-mode-separate-vault.md`): a separate minimal mode of Lists and Items. Its data lives in `src/lib/vibe.ts` (own storage key, merge with deletion records) and syncs as `vibe-vault.json` beside the main vault; its UI is `src/VibeMode.tsx`. Never mix it into `AnchorState`.
+- **Plans** (terms in `GLOSSARY.md`, why in `docs/adr/0002-licence-keys-not-accounts.md`): `src/lib/plan.ts` holds the plan state (`anchor-plan-v1`, device-only) and `hasPlus`, the one place that decides what Plus unlocks. Never check the licence anywhere else. `/api/license` relays to Lemon Squeezy (`api/license.ts`, `vite-license-proxy.ts`); UI is `src/PlanUI.tsx` and `src/planState.ts`.
 - **Native shell:** `src-tauri/src/lib.rs` only registers plugins. The updater and process plugins are desktop-only. Platform behaviour is gated in the TS code (`updater.ts`, `notifications.ts`, `sync.ts` Dropbox deep link through the `anchor://` scheme).
 
 ## Releases
