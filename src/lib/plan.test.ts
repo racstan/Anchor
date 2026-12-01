@@ -30,43 +30,50 @@ const active = (overrides: Partial<PlanState> = {}): PlanState => ({
   ...overrides,
 })
 
+describe('early access before payments are live', () => {
+  it('unlocks Plus for every device and says so', () => {
+    expect(hasPlus(EMPTY_PLAN_STATE, NOW, false)).toBe(true)
+    expect(planLabel(EMPTY_PLAN_STATE, NOW, false)).toBe('Plus (early access)')
+  })
+})
+
 describe('hasPlus', () => {
   it('is false on Free', () => {
-    expect(hasPlus(EMPTY_PLAN_STATE, NOW)).toBe(false)
-    expect(planLabel(EMPTY_PLAN_STATE, NOW)).toBe('Free')
+    expect(hasPlus(EMPTY_PLAN_STATE, NOW, true)).toBe(false)
+    expect(planLabel(EMPTY_PLAN_STATE, NOW, true)).toBe('Free')
   })
 
   it('is true for an active key and for lifetime', () => {
-    expect(hasPlus(active(), NOW)).toBe(true)
-    expect(hasPlus(active({ kind: 'lifetime' }), NOW + 5 * DAY)).toBe(true)
+    expect(hasPlus(active(), NOW, true)).toBe(true)
+    expect(hasPlus(active({ kind: 'lifetime' }), NOW + 5 * DAY, true)).toBe(true)
   })
 
   it('keeps working for 30 days after the last successful check, then drops', () => {
-    expect(hasPlus(active(), NOW + OFFLINE_GRACE_MS)).toBe(true)
-    expect(hasPlus(active(), NOW + OFFLINE_GRACE_MS + 1)).toBe(false)
+    expect(hasPlus(active(), NOW + OFFLINE_GRACE_MS, true)).toBe(true)
+    expect(hasPlus(active(), NOW + OFFLINE_GRACE_MS + 1, true)).toBe(false)
   })
 
   it('drops to Free for an invalid key', () => {
-    expect(hasPlus(active({ invalid: true }), NOW)).toBe(false)
+    expect(hasPlus(active({ invalid: true }), NOW, true)).toBe(false)
   })
 
   it('needs an instance and a validation time', () => {
-    expect(hasPlus(active({ instanceId: null }), NOW)).toBe(false)
-    expect(hasPlus(active({ lastValidatedAt: null }), NOW)).toBe(false)
+    expect(hasPlus(active({ instanceId: null }), NOW, true)).toBe(false)
+    expect(hasPlus(active({ lastValidatedAt: null }), NOW, true)).toBe(false)
   })
 
   it('honours the legacy grant until 2027-03-31 only', () => {
     const legacy = { ...EMPTY_PLAN_STATE, legacyChecked: true, legacyGrant: true }
-    expect(hasPlus(legacy, NOW)).toBe(true)
-    expect(planLabel(legacy, NOW)).toBe('Plus (legacy grant)')
-    expect(hasPlus(legacy, LEGACY_GRANT_END_MS)).toBe(true)
-    expect(hasPlus(legacy, LEGACY_GRANT_END_MS + 1)).toBe(false)
+    expect(hasPlus(legacy, NOW, true)).toBe(true)
+    expect(planLabel(legacy, NOW, true)).toBe('Plus (legacy grant)')
+    expect(hasPlus(legacy, LEGACY_GRANT_END_MS, true)).toBe(true)
+    expect(hasPlus(legacy, LEGACY_GRANT_END_MS + 1, true)).toBe(false)
   })
 
   it('lets a valid key outlive the legacy grant', () => {
     const both = active({ legacyChecked: true, legacyGrant: true })
-    expect(hasPlus(both, LEGACY_GRANT_END_MS + 1)).toBe(false) // grace expired by then
-    expect(hasPlus({ ...both, lastValidatedAt: LEGACY_GRANT_END_MS }, LEGACY_GRANT_END_MS + DAY)).toBe(true)
+    expect(hasPlus(both, LEGACY_GRANT_END_MS + 1, true)).toBe(false) // grace expired by then
+    expect(hasPlus({ ...both, lastValidatedAt: LEGACY_GRANT_END_MS }, LEGACY_GRANT_END_MS + DAY, true)).toBe(true)
   })
 })
 

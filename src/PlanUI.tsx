@@ -4,8 +4,10 @@ import { Check, CircleAlert, X } from 'lucide-react'
 import { PlanContext, usePlan } from './planState'
 import type { PlanController } from './planState'
 import {
+  PAYMENTS_LIVE,
   PLAN_CHECKOUT_URLS,
   PLAN_PRICES,
+  WAITLIST_URL,
   PLUS_FEATURE_COPY,
   LEGACY_GRANT_LABEL,
   hasLicensePlus,
@@ -24,7 +26,31 @@ export function PlusBadge({ show = true }: { show?: boolean }) {
   return <span className="plus-badge" title="Part of Anchor Plus">Plus</span>
 }
 
+/** Before payments are live: the prices, plus a waitlist button once the waitlist exists. */
+function PlanPricesWaitlist() {
+  return (
+    <>
+      <div className="plan-links" role="list" aria-label="Anchor Plus prices">
+        {PLAN_KINDS.map((kind) => (
+          <div key={kind} className="plan-link" role="listitem">
+            <strong>{planKindLabel(kind)}</strong>
+            <span>{PLAN_PRICES[kind]}</span>
+          </div>
+        ))}
+      </div>
+      {WAITLIST_URL ? (
+        <div className="plan-actions">
+          <a className="primary-button" href={WAITLIST_URL} target="_blank" rel="noopener noreferrer">Join the waitlist</a>
+        </div>
+      ) : (
+        <p className="plan-note">The waitlist opens soon.</p>
+      )}
+    </>
+  )
+}
+
 function GetPlusLinks() {
+  if (!PAYMENTS_LIVE) return <PlanPricesWaitlist />
   return (
     <div className="plan-links" role="group" aria-label="Get Anchor Plus">
       {PLAN_KINDS.map((kind) => (
@@ -102,6 +128,20 @@ export function PlanCard() {
   }, [keyRequest])
 
   const { state } = plan
+
+  if (!PAYMENTS_LIVE) {
+    return (
+      <div className="plan-card" id="plan-card" ref={rootRef}>
+        <div className="plan-current">
+          <strong>Anchor Plus · Early access</strong>
+          <span>Every Plus feature (cloud sync, reminders, attachments and the Dusk theme) is free while Anchor Plus gets ready.</span>
+        </div>
+        <p className="plan-note">When Plus launches, Full mode, Vibe mode, PIN lock, export and import, and your own AI key stay free. Plus will cost:</p>
+        <PlanPricesWaitlist />
+      </div>
+    )
+  }
+
   const licensed = Boolean(state.licenseKey)
   const licensePlus = hasLicensePlus(state, plan.now)
   const stale = licensePlus && state.lastValidatedAt !== null && plan.now - state.lastValidatedAt > 8 * 24 * 60 * 60 * 1000

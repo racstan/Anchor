@@ -9,7 +9,17 @@ export const PLAN_STORAGE_KEY = 'anchor-plan-v1'
 
 export type PlanKind = 'monthly' | 'yearly' | 'lifetime'
 
-/** Checkout links. TODO: replace the placeholders once the Lemon Squeezy products exist. */
+/**
+ * Payments are not live yet (Lemon Squeezy is closing to new stores; the next provider is not chosen).
+ * While this is false every device gets every Plus feature as early access, and the app shows the
+ * prices with a waitlist instead of checkout links. Flip it to true once a provider and checkout exist.
+ */
+export const PAYMENTS_LIVE = false
+
+/** Where "Join the waitlist" goes. Empty until the waitlist form is live; the button is hidden then. */
+export const WAITLIST_URL = ''
+
+/** Checkout links. TODO: replace the placeholders once the payment provider's products exist. */
 export const PLAN_CHECKOUT_URLS: Record<PlanKind, string> = {
   monthly: 'https://anchor.lemonsqueezy.com/checkout/buy/TODO-monthly',
   yearly: 'https://anchor.lemonsqueezy.com/checkout/buy/TODO-yearly',
@@ -135,13 +145,15 @@ export function hasLicensePlus(state: PlanState, now: number): boolean {
   return now - state.lastValidatedAt <= OFFLINE_GRACE_MS
 }
 
-export function hasPlus(state: PlanState, now: number = Date.now()): boolean {
+export function hasPlus(state: PlanState, now: number = Date.now(), paymentsLive: boolean = PAYMENTS_LIVE): boolean {
+  if (!paymentsLive) return true
   return hasLicensePlus(state, now) || hasLegacyGrant(state, now)
 }
 
-export type PlanLabel = 'Plus' | 'Plus (legacy grant)' | 'Free'
+export type PlanLabel = 'Plus' | 'Plus (legacy grant)' | 'Plus (early access)' | 'Free'
 
-export function planLabel(state: PlanState, now: number = Date.now()): PlanLabel {
+export function planLabel(state: PlanState, now: number = Date.now(), paymentsLive: boolean = PAYMENTS_LIVE): PlanLabel {
+  if (!paymentsLive) return 'Plus (early access)'
   if (hasLicensePlus(state, now)) return 'Plus'
   if (hasLegacyGrant(state, now)) return 'Plus (legacy grant)'
   return 'Free'
