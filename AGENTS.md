@@ -7,21 +7,21 @@ This guide is for AI coding agents (and humans) working in this repo. Keep it ti
 - **Stack:** Vite + React 19 + TypeScript + Tauri 2. No Next.js, no Tailwind admin wholesale — shadcn/ui and Tauri templates were *references* only.
 - **Repo:** `https://github.com/racstan/Anchor.git` (branch `main` is source of truth)
 
-## Deployment — We Ship on Cloudflare Workers
+## Deployment — We Ship on Cloudflare Pages
 
-> Web app = one Cloudflare Worker `anchor` serving `dist/` as static assets plus the API routes.
+> Web app = classic Cloudflare Pages project `anchors` serving `dist/` plus Pages Functions for the API routes.
 
 ### Live
-- **Production URL:** https://anchor.racstan.workers.dev (account workers.dev subdomain `racstan`)
-- **Config:** `wrangler.jsonc` (`assets.directory` `./dist`, `binding` `ASSETS`, `not_found_handling` `single-page-application`, `run_worker_first` `["/api/*"]`). SPA fallback replaces the old `vercel.json` rewrite list, so new top-level routes need no config.
-- **Entry:** `worker/index.ts` routes `/api/anchor-ai` and `/api/license` to fetch-style handlers; everything else goes to `ASSETS`.
+- **Production URL:** https://anchors.pages.dev
+- **Config:** `wrangler.jsonc` (`name` `anchors`, `pages_build_output_dir` `./dist`). With no `404.html`, Pages serves `index.html` for unknown paths (SPA fallback), so new top-level routes need no config.
+- **Functions:** `functions/api/anchor-ai.ts` and `functions/api/license.ts` call the fetch-style handlers; `functions/api/_middleware.ts` returns a JSON 404 for any other `/api/*` path.
 
 ### Deploy
 ```bash
 npm run build          # must pass first (runs tsc -b)
-npx wrangler deploy    # Wrangler is signed in; `npx wrangler whoami` to check
+npx wrangler pages deploy dist --project-name anchors --branch main   # Wrangler is signed in; `npx wrangler whoami` to check
 ```
-- **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchor → Settings → Builds (build `npm run build`, deploy `npx wrangler deploy`). Until connected, deploy by hand.
+- **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchors → Settings → Builds (build `npm run build`, output `dist`). Until connected, deploy by hand.
 
 ### API Relay
 - `/api/anchor-ai` → `handleAIRequest` in `src/lib/ai-relay.ts`: forwards POST `{ url, method, headers, body }` to HTTPS providers (http only on loopback). No persistence, never log keys.
@@ -33,19 +33,19 @@ npx wrangler deploy    # Wrangler is signed in; `npx wrangler whoami` to check
 
 ### Verify Deployment
 ```bash
-curl -I https://anchor.racstan.workers.dev/projects/x            # 200 html
-curl -X POST https://anchor.racstan.workers.dev/api/license -d '{"action":"bogus"}'   # 400
-curl https://anchor.racstan.workers.dev/api/anchor-ai            # 405
+curl -I https://anchors.pages.dev/projects/x            # 200 html
+curl -X POST https://anchors.pages.dev/api/license -d '{"action":"bogus"}'   # 400
+curl https://anchors.pages.dev/api/anchor-ai            # 405
 ```
 
 ### Legacy Vercel
 - `vercel.json` and `api/` are legacy: Vercel (https://anchor-chi-eight.vercel.app) stays up until the Developer retires it. Don't extend them.
-- Dropbox redirect URI is `https://anchor.racstan.workers.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
+- Dropbox redirect URI is `https://anchors.pages.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
 
 ### Common Pitfalls for Agents
-- Run `npm run build` before `wrangler deploy`; the Worker serves whatever is in `dist/`.
-- Keep Worker code free of Node APIs (only `Request`/`Response`/`fetch`).
-- **Tauri ≠ Cloudflare:** `src-tauri/` is never built there. Only `dist/` and `worker/` ship.
+- Run `npm run build` before `wrangler pages deploy`; Pages serves whatever is in `dist/`.
+- Keep `functions/` code free of Node APIs (only `Request`/`Response`/`fetch`).
+- **Tauri ≠ Cloudflare:** `src-tauri/` is never built there. Only `dist/` and `functions/` ship.
 
 ## Releases — GitHub (Windows / Linux / macOS / Android)
 
@@ -90,7 +90,7 @@ npm run build    # tsc -b && vite build → dist/
 - `src/App.css` — harbor design system, responsive + collapsed sidebar
 - `src/lib/anchors.ts`, `workspace.ts`, `ai.ts`, `notifications.ts`, `security.ts`
 - Workspace records carry stable machine IDs, scope-aware anchor references (`GLOBAL-ANCHOR-0001`, `tr-0001` for Trading Rulebook), readable per-type serials for other records (`P-0001`, `N-0001`, `D-0001`, `M-0001`), and timestamps; `normalizeAnchorState` migrates older local/backup data. New anchors are off the daily rotation by default. Notifications support fixed times, selected weekdays, and repeating intervals; Android schedules are handed to the OS. Sync carries profile, appearance, notification schedules, and the AI connection including its API key; manual exports omit the AI key, while Dropbox/WebDAV credentials and device PINs remain local. Sync is serialized and always runs pull → merge → push.
-- `worker/index.ts` — Cloudflare Worker (API routes + assets); `src/lib/ai-relay.ts`, `license-relay.ts` — relay logic
+- `functions/api/` — Cloudflare Pages Functions (API routes); `src/lib/ai-relay.ts`, `license-relay.ts` — relay logic
 - `api/`, `vite-ai-proxy.ts` — legacy Vercel / Node adapters (dev relay)
 - `src-tauri/` — Tauri 2 shell
 - `wrangler.jsonc` — deploy config (`vercel.json` is legacy)

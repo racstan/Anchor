@@ -1,4 +1,4 @@
-// Fetch-style core of the AI relay. Used by the Cloudflare Worker and, through a Node
+// Fetch-style core of the AI relay. Used by the Cloudflare Pages Function and, through a Node
 // adapter, by the Vite dev/preview server and the legacy Vercel function. Stores nothing, logs nothing.
 
 export interface ProxyPayload {
