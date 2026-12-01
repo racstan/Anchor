@@ -3,7 +3,7 @@
   // Classic Cloudflare Pages project "anchor" (https://anchor.pages.dev).
   // Static files come from dist/; /api/* runs the Pages Functions in functions/.
   // With no 404.html in dist/, Pages serves index.html for unknown paths (SPA deep links).
-  "name": "anchors",
+  "name": "anchorsapp",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-01"
 }

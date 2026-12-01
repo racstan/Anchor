@@ -9,19 +9,20 @@ This guide is for AI coding agents (and humans) working in this repo. Keep it ti
 
 ## Deployment — We Ship on Cloudflare Pages
 
-> Web app = classic Cloudflare Pages project `anchors` serving `dist/` plus Pages Functions for the API routes.
+> Web app = classic Cloudflare Pages project `anchorsapp` serving `dist/` plus Pages Functions for the API routes.
 
 ### Live
-- **Production URL:** https://anchors.pages.dev
-- **Config:** `wrangler.jsonc` (`name` `anchors`, `pages_build_output_dir` `./dist`). With no `404.html`, Pages serves `index.html` for unknown paths (SPA fallback), so new top-level routes need no config.
+- **Production URL:** https://anchorsapp.pages.dev
+- **Landing page + Plus waitlist:** https://anchors.pages.dev, a separate Pages project `anchors` whose source lives outside this repo (`LandingPages/anchor`). `WAITLIST_URL` in `src/lib/plan.ts` points there.
+- **Config:** `wrangler.jsonc` (`name` `anchorsapp`, `pages_build_output_dir` `./dist`). With no `404.html`, Pages serves `index.html` for unknown paths (SPA fallback), so new top-level routes need no config.
 - **Functions:** `functions/api/anchor-ai.ts` and `functions/api/license.ts` call the fetch-style handlers; `functions/api/_middleware.ts` returns a JSON 404 for any other `/api/*` path.
 
 ### Deploy
 ```bash
 npm run build          # must pass first (runs tsc -b)
-npx wrangler pages deploy dist --project-name anchors --branch main   # Wrangler is signed in; `npx wrangler whoami` to check
+npx wrangler pages deploy dist --project-name anchorsapp --branch main   # Wrangler is signed in; `npx wrangler whoami` to check
 ```
-- **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchors → Settings → Builds (build `npm run build`, output `dist`). Until connected, deploy by hand.
+- **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchorsapp → Settings → Builds (build `npm run build`, output `dist`). Until connected, deploy by hand.
 
 ### API Relay
 - `/api/anchor-ai` → `handleAIRequest` in `src/lib/ai-relay.ts`: forwards POST `{ url, method, headers, body }` to HTTPS providers (http only on loopback). No persistence, never log keys.
@@ -33,14 +34,14 @@ npx wrangler pages deploy dist --project-name anchors --branch main   # Wrangler
 
 ### Verify Deployment
 ```bash
-curl -I https://anchors.pages.dev/projects/x            # 200 html
-curl -X POST https://anchors.pages.dev/api/license -d '{"action":"bogus"}'   # 400
-curl https://anchors.pages.dev/api/anchor-ai            # 405
+curl -I https://anchorsapp.pages.dev/projects/x            # 200 html
+curl -X POST https://anchorsapp.pages.dev/api/license -d '{"action":"bogus"}'   # 400
+curl https://anchorsapp.pages.dev/api/anchor-ai            # 405
 ```
 
 ### Legacy Vercel
 - `vercel.json` and `api/` are legacy: Vercel (https://anchor-chi-eight.vercel.app) stays up until the Developer retires it. Don't extend them.
-- Dropbox redirect URI is `https://anchors.pages.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
+- Dropbox redirect URI is `https://anchorsapp.pages.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
 
 ### Common Pitfalls for Agents
 - Run `npm run build` before `wrangler pages deploy`; Pages serves whatever is in `dist/`.

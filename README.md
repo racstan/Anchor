@@ -19,7 +19,7 @@ npm test
 npm run build
 ```
 
-The live web app is deployed at [anchors.pages.dev](https://anchors.pages.dev) (Cloudflare Pages).
+The live web app is deployed at [anchorsapp.pages.dev](https://anchorsapp.pages.dev) (Cloudflare Pages).
 
 ## First launch
 
@@ -61,7 +61,7 @@ The released web app is preconfigured with Anchor's public Dropbox App Key. User
 
 Desktop releases use Tauri's signed updater and can install updates from inside Anchor. Android releases download the signed APK inside Anchor and open Android's installer; Android may ask once for permission to install apps from Anchor, and the final install confirmation is always controlled by Android. The workflow also produces a signed AAB that is ready for Play Store submission when distribution is configured. The direct-APK installer permission is intended for sideloaded releases; review Google Play's `REQUEST_INSTALL_PACKAGES` policy before using the AAB there.
 
-The Dropbox app owner must configure an **App folder** app with `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`, and register the exact callback `https://anchors.pages.dev/dropbox/callback`. On native releases, Anchor opens Dropbox in the system browser and hands the result back through its `anchor://` app link; the custom URI does not need to be added to Dropbox. Anchor creates a folder named after the vault automatically, then stores the workspace JSON at `/Anchor/anchor-vault.json` inside the Dropbox app folder. Decisions, anchors, notes, profile data, AI connection settings including the API key, and notification choices are included; Dropbox access tokens are not.
+The Dropbox app owner must configure an **App folder** app with `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`, and register the exact callback `https://anchorsapp.pages.dev/dropbox/callback`. On native releases, Anchor opens Dropbox in the system browser and hands the result back through its `anchor://` app link; the custom URI does not need to be added to Dropbox. Anchor creates a folder named after the vault automatically, then stores the workspace JSON at `/Anchor/anchor-vault.json` inside the Dropbox app folder. Decisions, anchors, notes, profile data, AI connection settings including the API key, and notification choices are included; Dropbox access tokens are not.
 
 ## Notifications
 

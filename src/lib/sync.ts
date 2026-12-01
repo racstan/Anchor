@@ -39,7 +39,7 @@ export const DROPBOX_BACKUP_FILE = 'anchor-vault.json'
 // Dropbox client IDs and redirect URIs are public. The release is preconfigured
 // for normal users; self-hosted builds can override these with VITE_ variables.
 const RELEASE_DROPBOX_APP_KEY = 'dsc3rxf2meqb4t8'
-export const DROPBOX_RELEASE_REDIRECT_URI = 'https://anchors.pages.dev/dropbox/callback'
+export const DROPBOX_RELEASE_REDIRECT_URI = 'https://anchorsapp.pages.dev/dropbox/callback'
 const CONFIGURED_DROPBOX_REDIRECT_URI = (
   import.meta.env.VITE_DROPBOX_REDIRECT_URI || DROPBOX_RELEASE_REDIRECT_URI
 ).trim()
