@@ -12260,3 +12260,94 @@ fieldset.form-field {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Anchor Plus: badge, plan card and explainer */
+.plus-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  vertical-align: middle;
+  opacity: 0.75;
+}
+
+.plan-card {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.plan-current {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.plan-current span,
+.plan-note {
+  margin: 0;
+  color: var(--muted, inherit);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.plan-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.plan-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+}
+
+.plan-key-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.plan-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.plan-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+
+.plan-link {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-link:hover,
+.plan-link:focus-visible {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.plan-link span {
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.plan-explainer {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 30rem;
+}

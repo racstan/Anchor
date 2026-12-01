@@ -25,3 +25,17 @@ _Avoid_: Anchor, task, entry, row
 **Description**:
 The optional longer text of an Item. It can be expanded and collapsed.
 _Avoid_: Note, body, details
+
+## Plans
+
+**Free**:
+The plan every device starts on. It keeps Full mode, Vibe mode, PIN lock, export and import, and bring-your-own-key AI.
+_Avoid_: Basic, trial, lite
+
+**Anchor Plus**:
+The paid plan. It adds cloud sync, scheduled reminders, adding attachments and the Dusk theme. It is sold as Monthly, Yearly or a launch-only Lifetime.
+_Avoid_: Pro, Premium, subscription tier
+
+**Licence key**:
+The code a person pastes into Settings to turn Anchor Plus on for a device. There are no accounts.
+_Avoid_: Serial number, login, activation code

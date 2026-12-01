@@ -47,6 +47,8 @@ import {
 import type { VibeImportMode, VibeItem, VibeList, VibeState } from './lib/vibe'
 import { createId } from './lib/anchors'
 import { isValidPin } from './lib/security'
+import { PlanCard, PlusBadge } from './PlanUI'
+import { usePlan } from './planState'
 import './VibeMode.css'
 
 type Theme = 'light' | 'dusk' | 'dark'
@@ -486,6 +488,7 @@ function VibeSettings({
   state, onStateChange, profileName, theme, onThemeChange, syncEnabled, syncProvider, syncBusy, syncStatus, syncMessage,
   syncedAtLabel, onSync, syncConnected, onToggleSync, onConnectDropbox, onOpenFullSettings, hasPin, onSaveProfileName, onSavePin, onRemovePin, onLockNow, onBack, onNotify,
 }: VibeSettingsProps) {
+  const plan = usePlan()
   const [name, setName] = useState(profileName)
   const [pin, setPin] = useState('')
   const [pinConfirmation, setPinConfirmation] = useState('')
@@ -608,12 +611,17 @@ function VibeSettings({
             <Sun size={15} /> Light
           </button>
           <button className={theme === 'dusk' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dusk')}>
-            <MoonStar size={15} /> Dusk
+            <MoonStar size={15} /> Dusk <PlusBadge show={!plan.plus} />
           </button>
           <button className={theme === 'dark' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dark')}>
             <Moon size={15} /> Dark
           </button>
         </div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Plan</h2>
+        <PlanCard />
       </section>
 
       <section className="settings-card">
@@ -658,7 +666,12 @@ function VibeSettings({
       </section>
 
       <section className="settings-card">
-        <h2>Cloud sync</h2>
+        <h2>Cloud sync <PlusBadge show={!plan.plus} /></h2>
+        {!plan.plus && (
+          <p className="vibe-note">
+            Cloud sync is part of Anchor Plus. <button className="text-button" type="button" onClick={() => plan.showExplainer('sync')}>See what Plus includes</button>
+          </p>
+        )}
         {syncConnected && (
           <label className="notification-toggle-row">
             <input
@@ -742,6 +755,15 @@ interface UndoToast {
 export default function VibeMode(props: VibeModeProps) {
   const { state, onStateChange, profileName, rootClassName, theme, nextThemeLabel, onCycleTheme, onSwitchMode } = props
   const [view, setView] = useState<'lists' | 'settings'>('lists')
+  // "I have a key" in the Plus explainer brings the Plan card into view.
+  const { keyRequest } = usePlan()
+  const seenKeyRequest = useRef(keyRequest)
+  useEffect(() => {
+    if (keyRequest !== seenKeyRequest.current) {
+      seenKeyRequest.current = keyRequest
+      setView('settings')
+    }
+  }, [keyRequest])
   const [activeListId, setActiveListId] = useState<string>()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [newItemTitle, setNewItemTitle] = useState('')
