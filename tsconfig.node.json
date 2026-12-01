@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite-ai-proxy.ts", "vite-license-proxy.ts", "src/lib/license-endpoints.ts", "api/**/*.ts"]
+  "include": ["vite.config.ts", "vite-ai-proxy.ts", "vite-license-proxy.ts", "vite-node-adapter.ts", "src/lib/license-endpoints.ts", "src/lib/ai-relay.ts", "src/lib/license-relay.ts", "worker/**/*.ts", "api/**/*.ts"]
 }

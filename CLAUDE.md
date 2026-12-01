@@ -10,17 +10,17 @@ AGENTS.md (imported above) covers the stack, deploy, release and the main comman
 
 - Single test file: `npx vitest run src/lib/sync.test.ts`. Single test by name: `npx vitest run -t "merges"`.
 - Tests live next to the code as `src/lib/*.test.ts`. They cover only `src/lib`; there are no component tests for `App.tsx`.
-- `npm run build` runs `tsc -b`, so type errors fail the Vercel deploy. Run it before pushing.
+- `npm run build` runs `tsc -b`, so type errors fail the Cloudflare deploy. Run it before pushing.
 
 ## Architecture
 
 - **Two huge files hold the UI.** `src/App.tsx` (~10k lines) has every view, plus routing and state wiring. `src/App.css` (~12k lines) is the whole design system. Grep for the view or class you need and read line ranges. Don't open either file whole.
 - **Logic stays in `src/lib`.** Each module owns one concern and its own `localStorage` key, versioned with a `-v1` suffix (`anchor-state-v1`, `anchor-ai-settings-v1`, `anchor-sync-settings-v1`, …). Attachment blobs go to IndexedDB (`attachments.ts`), not `localStorage`.
 - **State shape:** `AnchorState` in `anchors.ts` holds projects, anchors, decisions, notes and journal entries. All loaded or imported data goes through `normalizeAnchorState`, which migrates older shapes. If you add a field, extend `normalizeAnchorState` and both merge paths: `mergeWorkspaceState` in `workspace.ts` (backup import) and `mergeSyncState` in `sync.ts` (cloud sync).
-- **Routing** is hand-rolled with the History API: `readAppRoute` and `appRoutePath` in `App.tsx`. A new top-level path also needs a rewrite in `vercel.json`, or a deep link to it returns 404 on Vercel.
-- **AI:** `ai.ts` holds the provider adapters and the tool-using agent loop. `ai-tools.ts` holds the read-only workspace tools. Browser calls go through `/api/anchor-ai`: `api/anchor-ai.ts` in production, and the same `handleAIProxy` from `vite-ai-proxy.ts` in dev and preview.
+- **Routing** is hand-rolled with the History API: `readAppRoute` and `appRoutePath` in `App.tsx`. Deep links work on Cloudflare through the SPA fallback in `wrangler.jsonc`; only legacy Vercel needs a `vercel.json` rewrite.
+- **AI:** `ai.ts` holds the provider adapters and the tool-using agent loop. `ai-tools.ts` holds the read-only workspace tools. Browser calls go through `/api/anchor-ai`: the Cloudflare Worker (`worker/index.ts`) in production, calling `handleAIRequest` from `src/lib/ai-relay.ts`; `vite-ai-proxy.ts` adapts the same function for dev and preview.
 - **Vibe mode** (terms in `GLOSSARY.md`, why in `docs/adr/0001-vibe-mode-separate-vault.md`): a separate minimal mode of Lists and Items. Its data lives in `src/lib/vibe.ts` (own storage key, merge with deletion records) and syncs as `vibe-vault.json` beside the main vault; its UI is `src/VibeMode.tsx`. Never mix it into `AnchorState`.
-- **Plans** (terms in `GLOSSARY.md`, why in `docs/adr/0002-licence-keys-not-accounts.md`): `src/lib/plan.ts` holds the plan state (`anchor-plan-v1`, device-only) and `hasPlus`, the one place that decides what Plus unlocks. Never check the licence anywhere else. `/api/license` relays to Lemon Squeezy (`api/license.ts`, `vite-license-proxy.ts`); UI is `src/PlanUI.tsx` and `src/planState.ts`.
+- **Plans** (terms in `GLOSSARY.md`, why in `docs/adr/0002-licence-keys-not-accounts.md`): `src/lib/plan.ts` holds the plan state (`anchor-plan-v1`, device-only) and `hasPlus`, the one place that decides what Plus unlocks. Never check the licence anywhere else. `/api/license` relays to Lemon Squeezy (`src/lib/license-relay.ts`, called by the Worker and `vite-license-proxy.ts`); UI is `src/PlanUI.tsx` and `src/planState.ts`.
 - **Native shell:** `src-tauri/src/lib.rs` only registers plugins. The updater and process plugins are desktop-only. Platform behaviour is gated in the TS code (`updater.ts`, `notifications.ts`, `sync.ts` Dropbox deep link through the `anchor://` scheme).
 
 ## Releases
