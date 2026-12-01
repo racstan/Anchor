@@ -1796,7 +1796,14 @@ function AnchorApp() {
     }
   }, [readNotificationIds])
 
-  useEffect(() => {
+  // Layout effect: the theme class must be on before the first paint of the new colours.
+  useLayoutEffect(() => {
+    // Switch colours in one frame: no per-element colour transitions while the theme changes.
+    const root = document.documentElement
+    root.classList.add('theme-switching')
+    let settle = window.requestAnimationFrame(() => {
+      settle = window.requestAnimationFrame(() => root.classList.remove('theme-switching'))
+    })
     document.documentElement.dataset.theme = shownTheme
     document.documentElement.style.colorScheme = shownTheme === 'light' ? 'light' : 'dark'
     document.body.dataset.theme = shownTheme
@@ -1807,6 +1814,11 @@ function AnchorApp() {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
       // Persistence is optional when storage is unavailable.
+    }
+
+    return () => {
+      window.cancelAnimationFrame(settle)
+      root.classList.remove('theme-switching')
     }
   }, [theme, shownTheme])
 
@@ -3721,7 +3733,7 @@ function NotificationPanel({ notifications, onSelect, onMarkAllRead }: Notificat
         </div>
       ) : (
         <div className="notification-empty">
-          <CheckCheck size={23} />
+          <CheckCheck size={20} aria-hidden="true" />
           <strong>Nothing asking for you.</strong>
           <span>Your pinned anchors will appear here when they need a return.</span>
         </div>
@@ -6980,8 +6992,9 @@ function DecisionView({
             </div>
           ) : (
             <div className="decision-history-empty">
-              <MessageCircle size={20} />
+              <MessageCircle size={20} aria-hidden="true" />
               <strong>No rooms yet</strong>
+              <span>Each thing you think through gets its own room here.</span>
             </div>
           )}
         </aside>
@@ -7513,8 +7526,9 @@ function NotesView({ notes, settings, onOpenSettings, onSaveNote, onDeleteNote }
               </button>
             )) : (
               <div className="notes-list-empty">
-                <NotebookPen size={18} />
-                <span>{notes.length ? 'No notes match that search.' : 'Your saved notes will appear here.'}</span>
+                <NotebookPen size={18} aria-hidden="true" />
+                <strong>{notes.length ? 'No matches' : 'No notes yet'}</strong>
+                <span>{notes.length ? 'Try other words, or clear the search.' : 'Write one in the editor and it will be kept here.'}</span>
               </div>
             )}
           </div>
@@ -7630,7 +7644,7 @@ function JournalView({ entries, onSaveEntry, onDeleteEntry }: JournalViewProps) 
           <div className="journal-calendar-grid">{monthDays.map(({ key, day, inMonth }) => <button className={`journal-day ${inMonth ? '' : 'outside'} ${key === selectedDate ? 'selected' : ''} ${key === today ? 'today' : ''}`} type="button" key={key} onClick={() => selectDate(key)} aria-label={`${key}${entryCounts[key] ? `, ${entryCounts[key]} entries` : ''}`}><span>{day}</span>{entryCounts[key] ? <small>{entryCounts[key] > 9 ? '9+' : entryCounts[key]}</small> : null}</button>)}</div>
           <div className="journal-day-list-heading"><div><strong>{selectedDateLabel}</strong><span>{entryCounts[selectedDate] ?? 0} {(entryCounts[selectedDate] ?? 0) === 1 ? 'entry' : 'entries'}</span></div><button className="journal-add-day" type="button" onClick={addEntryForSelectedDate} aria-label={`Add entry for ${selectedDateLabel}`}><Plus size={16} /></button></div>
           <label className="notes-search journal-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this day" aria-label="Search selected day" /></label>
-          <div className="notes-list journal-day-list">{selectedEntries.length ? selectedEntries.map((entry) => <button className={`note-list-item ${activeId === entry.id ? 'active' : ''}`} type="button" key={entry.id} onClick={() => selectEntry(entry)}><span className="note-list-item-topline"><strong><span className="record-number">{formatEntitySerial('J', entry.serialNumber)}</span>{entry.title}</strong><small>{formatUpdatedAt(entry.updatedAt)}</small></span><span>{entry.content.replace(/\s+/g, ' ').trim() || `${entry.attachments.length} attachment${entry.attachments.length === 1 ? '' : 's'}`}</span></button>) : <div className="notes-list-empty"><BookOpenText size={18} /><span>{query ? 'No entries match that search.' : 'No entries yet. Begin this day.'}</span></div>}</div>
+          <div className="notes-list journal-day-list">{selectedEntries.length ? selectedEntries.map((entry) => <button className={`note-list-item ${activeId === entry.id ? 'active' : ''}`} type="button" key={entry.id} onClick={() => selectEntry(entry)}><span className="note-list-item-topline"><strong><span className="record-number">{formatEntitySerial('J', entry.serialNumber)}</span>{entry.title}</strong><small>{formatUpdatedAt(entry.updatedAt)}</small></span><span>{entry.content.replace(/\s+/g, ' ').trim() || `${entry.attachments.length} attachment${entry.attachments.length === 1 ? '' : 's'}`}</span></button>) : <div className="notes-list-empty"><BookOpenText size={18} aria-hidden="true" /><strong>{query ? 'No matches' : 'Nothing written yet'}</strong><span>{query ? 'Try other words, or clear the search.' : 'Begin this day in the editor.'}</span></div>}</div>
         </aside>
         <section className="notes-editor-card">
           <form className="note-editor-form journal-editor-form" onSubmit={saveEntry}>

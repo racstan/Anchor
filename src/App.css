@@ -27,12 +27,12 @@
   --sidebar-text: #e2e8f0;
   --sidebar-muted: #7c8da6;
   --sidebar-dim: #5b6b86;
-  --primary: #6366f1;
-  --primary-hover: #575af0;
-  --primary-active: #4f52e8;
+  --primary: #4f52e8;
+  --primary-hover: #4346d6;
+  --primary-active: #3b3ec4;
   --primary-light: #eef2ff;
   --primary-soft: #e0e7ff;
-  --primary-ring: rgba(99, 102, 241, 0.18);
+  --primary-ring: rgba(79, 82, 232, 0.18);
   --primary-border: #c7d2fe;
   --sage: #0ea5a0;
   --sage-light: #ccfbf1;
@@ -46,20 +46,23 @@
   --plum: #8b5cf6;
   --plum-light: #ede9fe;
   --plum-soft: #f5f3ff;
+  /* Marks what the AI made or suggested (NertiaKit's ai colour, AA on white). */
+  --ai: #7c3aed;
+  --ai-light: var(--plum-light);
   --coral: var(--primary);
   --coral-light: var(--primary-light);
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
   --radius-pill: 999px;
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.08), 0 4px 10px rgba(15, 23, 42, 0.05);
   --shadow-xl: 0 20px 48px rgba(15, 23, 42, 0.12), 0 8px 16px rgba(15, 23, 42, 0.06);
-  --shadow-primary: 0 8px 20px rgba(99, 102, 241, 0.22), 0 2px 6px rgba(99, 102, 241, 0.12);
+  --shadow-primary: 0 8px 20px rgba(79, 82, 232, 0.2), 0 2px 6px rgba(79, 82, 232, 0.12);
   --topbar-h: 68px;
   --sidebar-w: 268px;
   --sidebar-collapsed-w: 74px;
@@ -67,6 +70,10 @@
 }
 
 html[data-theme='dark'] {
+  --primary: #6366f1;
+  --primary-hover: #575af0;
+  --primary-active: #4f52e8;
+  --ai: #a78bfa;
   --canvas: #090b11;
   --surface: #10141d;
   --surface-2: #161c28;
@@ -131,6 +138,7 @@ html[data-theme='dusk'] {
   --primary-soft: #49366d;
   --primary-ring: rgba(167, 139, 250, 0.28);
   --primary-border: #6d599c;
+  --ai: #c4b5fd;
   --sage-light: #173e3b;
   --sage-soft: #1d4b46;
   --sky-light: #15394b;
@@ -165,12 +173,12 @@ html[data-theme='dusk'] {
   --sidebar-muted: #7c8da6;
   --sidebar-dim: #5b6b86;
 
-  --primary: #6366f1;
-  --primary-hover: #575af0;
-  --primary-active: #4f52e8;
+  --primary: #4f52e8;
+  --primary-hover: #4346d6;
+  --primary-active: #3b3ec4;
   --primary-light: #eef2ff;
   --primary-soft: #e0e7ff;
-  --primary-ring: rgba(99, 102, 241, 0.18);
+  --primary-ring: rgba(79, 82, 232, 0.18);
   --primary-border: #c7d2fe;
 
   --sage: #0ea5a0;
@@ -185,15 +193,18 @@ html[data-theme='dusk'] {
   --plum: #8b5cf6;
   --plum-light: #ede9fe;
   --plum-soft: #f5f3ff;
+  /* Marks what the AI made or suggested (NertiaKit's ai colour, AA on white). */
+  --ai: #7c3aed;
+  --ai-light: var(--plum-light);
 
   --coral: var(--primary);
   --coral-light: var(--primary-light);
 
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
   --radius-pill: 999px;
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -201,7 +212,7 @@ html[data-theme='dusk'] {
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.08), 0 4px 10px rgba(15, 23, 42, 0.05);
   --shadow-xl: 0 20px 48px rgba(15, 23, 42, 0.12), 0 8px 16px rgba(15, 23, 42, 0.06);
-  --shadow-primary: 0 8px 20px rgba(99, 102, 241, 0.22), 0 2px 6px rgba(99, 102, 241, 0.12);
+  --shadow-primary: 0 8px 20px rgba(79, 82, 232, 0.2), 0 2px 6px rgba(79, 82, 232, 0.12);
 
   --topbar-h: 68px;
   --sidebar-w: 268px;
@@ -218,6 +229,10 @@ html[data-theme='dusk'] {
 
 /* ---------- Night Themes ---------- */
 .anchor-app.theme-dark {
+  --primary: #6366f1;
+  --primary-hover: #575af0;
+  --primary-active: #4f52e8;
+  --ai: #a78bfa;
   --canvas: #090b11;
   --surface: #10141d;
   --surface-2: #161c28;
@@ -294,6 +309,7 @@ html[data-theme='dusk'] {
   --primary-soft: #49366d;
   --primary-ring: rgba(167, 139, 250, 0.28);
   --primary-border: #6d599c;
+  --ai: #c4b5fd;
 
   --sage-light: #173e3b;
   --sage-soft: #1d4b46;
@@ -1158,13 +1174,13 @@ html[data-theme='dusk'] {
 }
 
 .page-enter {
-  animation: pageIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageIn var(--motion-base) var(--ease-out) both;
 }
 
 @keyframes pageIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -2507,7 +2523,7 @@ html[data-theme='dusk'] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #6366f1;
+  color: var(--primary);
   border-radius: 9px;
   background: var(--primary-light);
   border: 1px solid var(--primary-border);
@@ -3302,7 +3318,7 @@ html[data-theme='dusk'] {
   border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: var(--shadow-xl);
-  animation: modalIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modalIn var(--motion-base) var(--ease-out) both;
 }
 
 @keyframes modalIn {
@@ -3800,7 +3816,7 @@ fieldset.form-field {
   box-shadow: var(--shadow-xl);
   font-size: 13px;
   font-weight: 500;
-  animation: toastIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toastIn var(--motion-base) var(--ease-out) both;
 }
 
 .toast-check {
@@ -3839,7 +3855,7 @@ fieldset.form-field {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-xl);
-  animation: paletteIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: paletteIn var(--motion-fast) var(--ease-out) both;
 }
 
 @keyframes paletteIn {
@@ -4174,7 +4190,7 @@ fieldset.form-field {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-xl);
-  animation: paletteIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: paletteIn var(--motion-fast) var(--ease-out) both;
 }
 
 .notification-panel-header {
@@ -4339,8 +4355,9 @@ fieldset.form-field {
 }
 
 .notification-empty svg {
-  margin-bottom: 4px;
   color: var(--sage);
+  border-color: var(--sage-light);
+  background: var(--sage-soft);
 }
 
 .notification-empty strong {
@@ -4494,11 +4511,6 @@ fieldset.form-field {
   padding: 20px 12px;
   color: var(--muted);
   text-align: center;
-}
-
-.decision-history-empty svg {
-  margin-bottom: 5px;
-  color: var(--primary);
 }
 
 .decision-history-empty strong {
@@ -7002,6 +7014,31 @@ fieldset.form-field {
 
 .notes-list-empty svg {
   color: var(--primary);
+}
+
+.notes-list-empty strong {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notes-list-empty span {
+  max-width: 240px;
+}
+
+/* Empty states share the main empty panel's icon tile. */
+.notes-list-empty svg,
+.notification-empty svg,
+.decision-history-empty svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  margin-bottom: 4px;
+  padding: 10px;
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
 }
 
 .notes-editor-card {
@@ -10677,7 +10714,13 @@ fieldset.form-field {
 
 @media (max-width: 420px) {
   .topbar-actions {
+    gap: 2px;
     margin-left: auto;
+  }
+
+  /* The mark alone carries the brand on narrow phones, so the header fits. */
+  .mobile-brand strong {
+    display: none;
   }
 
   .top-search-wrap .top-search:focus-within,
@@ -10743,31 +10786,31 @@ fieldset.form-field {
   .page-enter .philosophy-card,
   .page-enter .stat-card,
   .page-enter .decision-history-item {
-    animation: cardRise 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: cardRise 220ms var(--ease-out) both;
   }
 
   .page-enter .settings-card:nth-child(2),
   .page-enter .anchor-item:nth-child(2),
   .page-enter .project-card:nth-child(2),
-  .page-enter .philosophy-card:nth-child(2) { animation-delay: 35ms; }
+  .page-enter .philosophy-card:nth-child(2) { animation-delay: 25ms; }
   .page-enter .settings-card:nth-child(3),
   .page-enter .anchor-item:nth-child(3),
   .page-enter .project-card:nth-child(3),
-  .page-enter .philosophy-card:nth-child(3) { animation-delay: 70ms; }
+  .page-enter .philosophy-card:nth-child(3) { animation-delay: 50ms; }
   .page-enter .settings-card:nth-child(4),
   .page-enter .anchor-item:nth-child(4),
   .page-enter .project-card:nth-child(4),
-  .page-enter .philosophy-card:nth-child(4) { animation-delay: 105ms; }
+  .page-enter .philosophy-card:nth-child(4) { animation-delay: 75ms; }
 
   .dropbox-oauth-card,
   .decision-brief,
   .decision-chat {
-    animation: softSettle 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: softSettle 240ms var(--ease-out) both;
   }
 }
 
 @keyframes cardRise {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -10790,7 +10833,7 @@ fieldset.form-field {
   }
 
   .anchor-attachment {
-    animation: attachmentArrive 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: attachmentArrive var(--motion-base) var(--ease-out) both;
   }
 
   .anchor-attachment:nth-child(2) {
@@ -10803,7 +10846,7 @@ fieldset.form-field {
 
   .anchor-attachment-image,
   .anchor-attachment-video {
-    animation: mediaReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: mediaReveal 240ms var(--ease-out) both;
   }
 }
 
@@ -11137,15 +11180,15 @@ fieldset.form-field {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: var(--primary);
-  border: 1px solid var(--primary-border);
+  color: var(--ai);
+  border: 1px solid color-mix(in srgb, var(--ai) 24%, transparent);
   border-radius: 10px;
-  background: var(--primary-light);
+  background: var(--ai-light);
 }
 
 .ai-insight-title-wrap .eyebrow {
   margin-bottom: 4px;
-  color: var(--primary);
+  color: var(--ai);
 }
 
 .ai-insight-title-wrap h2 {
@@ -11202,10 +11245,10 @@ fieldset.form-field {
 .ai-agent-badge {
   flex: 0 0 auto;
   padding: 6px 9px;
-  color: var(--primary);
-  border: 1px solid var(--primary-border);
+  color: var(--ai);
+  border: 1px solid color-mix(in srgb, var(--ai) 24%, transparent);
   border-radius: 999px;
-  background: var(--primary-light);
+  background: var(--ai-light);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -11213,7 +11256,7 @@ fieldset.form-field {
 }
 
 .ai-agent-badge svg {
-  color: var(--plum);
+  color: var(--ai);
 }
 
 .ai-context-disclosure {
@@ -11454,7 +11497,7 @@ fieldset.form-field {
 }
 
 .ai-agent-plan-label {
-  color: var(--primary);
+  color: var(--ai);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
