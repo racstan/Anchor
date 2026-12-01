@@ -1,9 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+/* House type (NertiaKit, design-md): Figtree for the interface, JetBrains Mono for code and serials. */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesk', 'DM Sans', sans-serif;
-  --font-mono: 'DM Mono', ui-monospace, monospace;
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  /* Motion (NertiaKit): short, ease-out, transform and opacity only. */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -22,14 +28,14 @@ html {
   min-width: 320px;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--line-strong, #cbd5e1) transparent;
   background: var(--canvas, #f6f7f9);
 }
 
 html[data-theme='dark'],
 html[data-theme='dusk'] {
   color-scheme: dark;
-  scrollbar-color: #475569 transparent;
+  scrollbar-color: var(--line-strong, #475569) transparent;
 }
 
 body {
@@ -55,16 +61,20 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--primary, #6366f1);
+select:focus-visible,
+summary:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary, #4f52e8);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.22);
+  background: var(--primary-ring, rgba(79, 82, 232, 0.2));
 }
 
 ::-webkit-scrollbar {
@@ -73,7 +83,7 @@ select:focus-visible {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--line-strong, #cbd5e1);
   border-radius: 999px;
 }
 
@@ -81,17 +91,13 @@ select:focus-visible {
   background: transparent;
 }
 
-[data-theme='dark'] ::-webkit-scrollbar-thumb,
-[data-theme='dusk'] ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
 #root {
   min-height: 100vh;
   isolation: isolate;
 }
 
-/* Smooth theme transition — only color properties */
+/* Smooth theme transition — only color properties. Switched off while the
+   theme itself changes (html.theme-switching) so the page doesn't shimmer. */
 @media (prefers-reduced-motion: no-preference) {
   html,
   body,
@@ -107,9 +113,15 @@ select:focus-visible {
   .search-palette,
   .notification-panel {
     transition:
-      background-color 220ms ease,
-      border-color 220ms ease,
-      color 220ms ease,
-      box-shadow 220ms ease;
+      background-color var(--motion-base) var(--ease-out),
+      border-color var(--motion-base) var(--ease-out),
+      color var(--motion-base) var(--ease-out),
+      box-shadow var(--motion-base) var(--ease-out);
   }
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
