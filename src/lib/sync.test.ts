@@ -232,7 +232,7 @@ describe('Dropbox configuration', () => {
   })
 
   it('bridges native callbacks without changing Dropbox\'s registered redirect URI', () => {
-    const callback = 'https://anchor-chi-eight.vercel.app/dropbox/callback?code=abc123&state=anchor-native-state'
+    const callback = 'https://anchor.racstan.workers.dev/dropbox/callback?code=abc123&state=anchor-native-state'
     const nativeCallback = getDropboxNativeCallbackUrl(callback)
 
     expect(nativeCallback).toBe('anchor://dropbox/callback?code=abc123&state=anchor-native-state')

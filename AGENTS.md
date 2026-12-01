@@ -7,70 +7,45 @@ This guide is for AI coding agents (and humans) working in this repo. Keep it ti
 - **Stack:** Vite + React 19 + TypeScript + Tauri 2. No Next.js, no Tailwind admin wholesale — shadcn/ui and Tauri templates were *references* only.
 - **Repo:** `https://github.com/racstan/Anchor.git` (branch `main` is source of truth)
 
-## Deployment — We Ship on Vercel
+## Deployment — We Ship on Cloudflare Workers
 
-> **We are posting this on Vercel.** Web frontend is live, auto-deployed from GitHub.
+> Web app = one Cloudflare Worker `anchor` serving `dist/` as static assets plus the API routes.
 
 ### Live
-- **Production URL:** https://anchor-chi-eight.vercel.app
-- **Vercel Dashboard:** project `anchor` inside team `team_RaBdby6PWRtCaP15UcTzs0uH`
-- **Vercel Project ID:** `prj_HjjwL9De2cjQj6VjgMVVUUqUZSz2`
-- **Vercel Org/Team ID:** `team_RaBdby6PWRtCaP15UcTzs0uH`
-- **Local link file:** `.vercel/project.json` (gitignored — do not commit)
+- **Production URL:** https://anchor.racstan.workers.dev (account workers.dev subdomain `racstan`)
+- **Config:** `wrangler.jsonc` (`assets.directory` `./dist`, `binding` `ASSETS`, `not_found_handling` `single-page-application`, `run_worker_first` `["/api/*"]`). SPA fallback replaces the old `vercel.json` rewrite list, so new top-level routes need no config.
+- **Entry:** `worker/index.ts` routes `/api/anchor-ai` and `/api/license` to fetch-style handlers; everything else goes to `ASSETS`.
 
-### Build Config (vercel.json)
-```json
-{
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "framework": "vite",
-  "rewrites": [{ "source": "/dropbox/callback", "destination": "/" }]
-}
+### Deploy
+```bash
+npm run build          # must pass first (runs tsc -b)
+npx wrangler deploy    # Wrangler is signed in; `npx wrangler whoami` to check
 ```
-- **Build command:** `npm run build` → `tsc -b && vite build`
-- **Output:** `dist/`
-- **Framework preset:** `vite`
-- **Node:** Vercel default (uses `package.json` engines if set)
-- **Install:** `npm install`
-
-### Git Integration (Auto-Deploy)
-- **Connected repo:** `racstan/Anchor` → `main` branch
-- **Auto-deploy:** Every `git push` to `origin/main` triggers a production build on Vercel. Preview deployments for PRs/branches.
-- **Manual trigger (if linked):**
-  ```bash
-  vercel --prod        # requires `vercel link` already done
-  # or
-  vercel deploy --prebuilt --prod
-  ```
-- **Link status:** Already linked locally (`.vercel/project.json` exists). Do NOT re-link unless moved.
+- **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchor → Settings → Builds (build `npm run build`, deploy `npx wrangler deploy`). Until connected, deploy by hand.
 
 ### API Relay
-- **Route:** `/api/anchor-ai` → `api/anchor-ai.ts` (Vercel Serverless Function)
-- **Dev/Preview parity:** `vite-ai-proxy.ts` mounts same handler via Vite plugin `anchorAIProxy()` for `vite dev` + `vite preview`
-- **What it does:** Forwards POST `{ url, method, headers, body }` to HTTPS provider (OpenAI-compatible / Gemini / Cloudflare Workers AI). The relay has no persistence or key storage; keys normally stay in browser `localStorage`, and cloud sync copies the AI key only into the user-selected sync vault.
-- **CORS:** Relay avoids browser CORS; never expose keys in logs.
-- **Local test:**
-  ```bash
-  npm run dev   # http://localhost:5173, proxy at /api/anchor-ai
-  ```
+- `/api/anchor-ai` → `handleAIRequest` in `src/lib/ai-relay.ts`: forwards POST `{ url, method, headers, body }` to HTTPS providers (http only on loopback). No persistence, never log keys.
+- `/api/license` → `handleLicenseRequest` in `src/lib/license-relay.ts`: only activate/validate/deactivate (`src/lib/license-endpoints.ts`).
+- Both are pure `(Request) => Promise<Response>`. `vite-ai-proxy.ts` / `vite-license-proxy.ts` adapt them to Node via `vite-node-adapter.ts` for `vite dev`/`preview` (and legacy Vercel). One copy of the logic; tests in `src/lib/relays.test.ts`.
 
 ### Environment
-- **No required env vars for basic deploy.** AI credentials are user-supplied at runtime (Settings → AI connection) and stored client-side; when cloud sync is enabled, the AI key is also written to the selected sync vault so other devices can use the connection.
-- **Local:** `.env.local` is gitignored. Do not commit secrets. If you need preview secrets, set them in Vercel Dashboard → Settings → Environment Variables (Production/Preview).
+- No env vars needed. AI credentials are user-supplied at runtime and stored client-side (and in the sync vault when cloud sync is on). `.env.local` is gitignored.
 
 ### Verify Deployment
 ```bash
-npm run build          # must pass locally first (runs tsc -b)
-vercel --prod --yes    # or just git push and watch Vercel
-curl -I https://anchor-chi-eight.vercel.app
-# check Vercel logs: vercel logs --follow
+curl -I https://anchor.racstan.workers.dev/projects/x            # 200 html
+curl -X POST https://anchor.racstan.workers.dev/api/license -d '{"action":"bogus"}'   # 400
+curl https://anchor.racstan.workers.dev/api/anchor-ai            # 405
 ```
 
+### Legacy Vercel
+- `vercel.json` and `api/` are legacy: Vercel (https://anchor-chi-eight.vercel.app) stays up until the Developer retires it. Don't extend them.
+- Dropbox redirect URI is `https://anchor.racstan.workers.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
+
 ### Common Pitfalls for Agents
-- **Don't commit `.vercel/`** — in `.gitignore`. It holds team/project IDs.
-- **Don't change `outputDirectory`/`buildCommand`** without updating `vercel.json`.
-- **Keep `api/` ESM-compatible** — handler exports default function `(req, res) => handleAIProxy(req,res)`.
-- **Tauri ≠ Vercel:** `src-tauri/` is never built on Vercel. Only `dist/` ships.
+- Run `npm run build` before `wrangler deploy`; the Worker serves whatever is in `dist/`.
+- Keep Worker code free of Node APIs (only `Request`/`Response`/`fetch`).
+- **Tauri ≠ Cloudflare:** `src-tauri/` is never built there. Only `dist/` and `worker/` ship.
 
 ## Releases — GitHub (Windows / Linux / macOS / Android)
 
@@ -115,14 +90,14 @@ npm run build    # tsc -b && vite build → dist/
 - `src/App.css` — harbor design system, responsive + collapsed sidebar
 - `src/lib/anchors.ts`, `workspace.ts`, `ai.ts`, `notifications.ts`, `security.ts`
 - Workspace records carry stable machine IDs, scope-aware anchor references (`GLOBAL-ANCHOR-0001`, `tr-0001` for Trading Rulebook), readable per-type serials for other records (`P-0001`, `N-0001`, `D-0001`, `M-0001`), and timestamps; `normalizeAnchorState` migrates older local/backup data. New anchors are off the daily rotation by default. Notifications support fixed times, selected weekdays, and repeating intervals; Android schedules are handed to the OS. Sync carries profile, appearance, notification schedules, and the AI connection including its API key; manual exports omit the AI key, while Dropbox/WebDAV credentials and device PINs remain local. Sync is serialized and always runs pull → merge → push.
-- `api/anchor-ai.ts` — prod relay
-- `vite-ai-proxy.ts` — dev relay logic
+- `worker/index.ts` — Cloudflare Worker (API routes + assets); `src/lib/ai-relay.ts`, `license-relay.ts` — relay logic
+- `api/`, `vite-ai-proxy.ts` — legacy Vercel / Node adapters (dev relay)
 - `src-tauri/` — Tauri 2 shell
-- `vercel.json`, `.vercel/project.json` — deploy config
+- `wrangler.jsonc` — deploy config (`vercel.json` is legacy)
 
 ## Recent Fixes to Remember
 - **Sidebar collapsed:** hide nav labels/counts (`span`/`small`) when `.sidebar-collapsed` — prevents “hideous” clipped text. See `src/App.css` @ `min-width: 701px`.
 - **Settings stacked:** `settings-layout` is now single centered column (`760px`), linear order `01 Profile → 02 Appearance → 03 Security → 04 AI → 05 Notifications → 06 Updates → 07 Sync → 08 Data` — no side-by-side cards or inner grids. See `src/App.tsx` `SettingsView` + `src/App.css` `.settings-layout`.
 
 ---
-*If you change deployment (domain, framework, env), update this file + `README.md` + `vercel.json` together.*
+*If you change deployment (domain, framework, env), update this file + `README.md` + `wrangler.jsonc` together.*
