@@ -232,7 +232,7 @@ describe('Dropbox configuration', () => {
   })
 
   it('bridges native callbacks without changing Dropbox\'s registered redirect URI', () => {
-    const callback = 'https://anchors.pages.dev/dropbox/callback?code=abc123&state=anchor-native-state'
+    const callback = 'https://anchorsapp.pages.dev/dropbox/callback?code=abc123&state=anchor-native-state'
     const nativeCallback = getDropboxNativeCallbackUrl(callback)
 
     expect(nativeCallback).toBe('anchor://dropbox/callback?code=abc123&state=anchor-native-state')

@@ -17,7 +17,7 @@ export type PlanKind = 'monthly' | 'yearly' | 'lifetime'
 export const PAYMENTS_LIVE = false
 
 /** Where "Join the waitlist" goes: the form on the landing page (emails land in Cloudflare KV). Empty hides the button. */
-export const WAITLIST_URL = 'https://anchor-landing.racstan.workers.dev/#waitlist'
+export const WAITLIST_URL = 'https://anchors.pages.dev/#waitlist'
 
 /** Checkout links. TODO: replace the placeholders once the payment provider's products exist. */
 export const PLAN_CHECKOUT_URLS: Record<PlanKind, string> = {
