@@ -19,7 +19,7 @@ npm test
 npm run build
 ```
 
-The live web app is deployed at [anchor.racstan.workers.dev](https://anchor.racstan.workers.dev) (Cloudflare Workers).
+The live web app is deployed at [anchors.pages.dev](https://anchors.pages.dev) (Cloudflare Pages).
 
 ## First launch
 
@@ -31,7 +31,7 @@ Onboarding also lets you start with a blank workspace or keep the gentle starter
 
 Open **Settings → AI connection**, choose a provider, enter its credentials, discover or type a model ID, and save the connection. Anchor supports OpenAI-compatible providers, Gemini, and Cloudflare Workers AI through the adapters in `src/lib/ai.ts`.
 
-Browser requests use `/api/anchor-ai`, a stateless relay (a Cloudflare Worker in production, the Vite server in development) that avoids provider CORS restrictions. The relay does not persist keys or decision context. API credentials remain in the browser's local storage, and are copied into the sync vault only when cloud sync is enabled, so use a private device and a sync provider you trust.
+Browser requests use `/api/anchor-ai`, a stateless relay (a Cloudflare Pages Function in production, the Vite server in development) that avoids provider CORS restrictions. The relay does not persist keys or decision context. API credentials remain in the browser's local storage, and are copied into the sync vault only when cloud sync is enabled, so use a private device and a sync provider you trust.
 
 Once connected, AI is available throughout the workspace:
 
@@ -61,7 +61,7 @@ The released web app is preconfigured with Anchor's public Dropbox App Key. User
 
 Desktop releases use Tauri's signed updater and can install updates from inside Anchor. Android releases download the signed APK inside Anchor and open Android's installer; Android may ask once for permission to install apps from Anchor, and the final install confirmation is always controlled by Android. The workflow also produces a signed AAB that is ready for Play Store submission when distribution is configured. The direct-APK installer permission is intended for sideloaded releases; review Google Play's `REQUEST_INSTALL_PACKAGES` policy before using the AAB there.
 
-The Dropbox app owner must configure an **App folder** app with `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`, and register the exact callback `https://anchor.racstan.workers.dev/dropbox/callback`. On native releases, Anchor opens Dropbox in the system browser and hands the result back through its `anchor://` app link; the custom URI does not need to be added to Dropbox. Anchor creates a folder named after the vault automatically, then stores the workspace JSON at `/Anchor/anchor-vault.json` inside the Dropbox app folder. Decisions, anchors, notes, profile data, AI connection settings including the API key, and notification choices are included; Dropbox access tokens are not.
+The Dropbox app owner must configure an **App folder** app with `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`, and register the exact callback `https://anchors.pages.dev/dropbox/callback`. On native releases, Anchor opens Dropbox in the system browser and hands the result back through its `anchor://` app link; the custom URI does not need to be added to Dropbox. Anchor creates a folder named after the vault automatically, then stores the workspace JSON at `/Anchor/anchor-vault.json` inside the Dropbox app folder. Decisions, anchors, notes, profile data, AI connection settings including the API key, and notification choices are included; Dropbox access tokens are not.
 
 ## Notifications
 
@@ -78,7 +78,7 @@ Starter wellbeing anchors are evidence-informed rather than medical prescription
 - `src/lib/ai.ts` — provider adapters, live model discovery, and the tool-using agent loop
 - `src/lib/ai-tools.ts` — read-only workspace tools used by walkthrough, anchors, and Decision space
 - `src/lib/notifications.ts` — opt-in OS/browser notifications and reminder schedules
-- `worker/index.ts` — Cloudflare Worker (production API relay + static assets)
+- `functions/api/` — Cloudflare Pages Functions (production API relays)
 - `src/lib/ai-relay.ts` — AI relay logic; `vite-ai-proxy.ts` adapts it for local development/preview
 - `api/`, `vercel.json` — legacy Vercel deploy
 - `src-tauri/` — Tauri 2 packaging shell

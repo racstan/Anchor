@@ -1,12 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "anchor",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-11-01",
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  }
+  // Classic Cloudflare Pages project "anchor" (https://anchor.pages.dev).
+  // Static files come from dist/; /api/* runs the Pages Functions in functions/.
+  // With no 404.html in dist/, Pages serves index.html for unknown paths (SPA deep links).
+  "name": "anchors",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01"
 }
