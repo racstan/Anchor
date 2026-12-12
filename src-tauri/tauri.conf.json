@@ -43,6 +43,11 @@
           "scheme": ["anchor"],
           "host": "dropbox",
           "pathPrefix": ["/callback"]
+        },
+        {
+          "scheme": ["anchor"],
+          "host": "snapshot",
+          "pathPrefix": ["/capture"]
         }
       ],
       "desktop": {
