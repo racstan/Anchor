@@ -162,10 +162,10 @@ describe('snapshot merge and backup', () => {
 describe('capture entry point', () => {
   it('recognises the capture route and deep link only', () => {
     expect(isSnapshotCaptureUrl('anchor://snapshot/capture')).toBe(true)
-    expect(isSnapshotCaptureUrl('https://anchorsapp.pages.dev/snapshot/capture')).toBe(true)
-    expect(isSnapshotCaptureUrl('https://anchorsapp.pages.dev/snapshot/capture/')).toBe(true)
+    expect(isSnapshotCaptureUrl('https://anchor.racstan.dev/snapshot/capture')).toBe(true)
+    expect(isSnapshotCaptureUrl('https://anchor.racstan.dev/snapshot/capture/')).toBe(true)
     expect(isSnapshotCaptureUrl('anchor://dropbox/callback?code=1')).toBe(false)
-    expect(isSnapshotCaptureUrl('https://anchorsapp.pages.dev/snapshot')).toBe(false)
+    expect(isSnapshotCaptureUrl('https://anchor.racstan.dev/snapshot')).toBe(false)
   })
 })
 

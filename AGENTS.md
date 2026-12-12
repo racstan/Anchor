@@ -12,7 +12,7 @@ This guide is for AI coding agents (and humans) working in this repo. Keep it ti
 > Web app = classic Cloudflare Pages project `anchorsapp` serving `dist/` plus Pages Functions for the API routes.
 
 ### Live
-- **Production URL:** https://anchorsapp.pages.dev
+- **Production URL:** https://anchor.racstan.dev (custom domain of the Pages project `anchorsapp`; https://anchorsapp.pages.dev still works)
 - **Landing page + Plus waitlist:** https://anchors.pages.dev, a separate Pages project `anchors` whose source lives outside this repo (`LandingPages/anchor`). `WAITLIST_URL` in `src/lib/plan.ts` points there.
 - **Config:** `wrangler.jsonc` (`name` `anchorsapp`, `pages_build_output_dir` `./dist`). With no `404.html`, Pages serves `index.html` for unknown paths (SPA fallback), so new top-level routes need no config.
 - **Functions:** `functions/api/anchor-ai.ts` and `functions/api/license.ts` call the fetch-style handlers; `functions/api/_middleware.ts` returns a JSON 404 for any other `/api/*` path.
@@ -34,14 +34,14 @@ npx wrangler pages deploy dist --project-name anchorsapp --branch main   # Wrang
 
 ### Verify Deployment
 ```bash
-curl -I https://anchorsapp.pages.dev/projects/x            # 200 html
-curl -X POST https://anchorsapp.pages.dev/api/license -d '{"action":"bogus"}'   # 400
-curl https://anchorsapp.pages.dev/api/anchor-ai            # 405
+curl -I https://anchor.racstan.dev/projects/x            # 200 html
+curl -X POST https://anchor.racstan.dev/api/license -d '{"action":"bogus"}'   # 400
+curl https://anchor.racstan.dev/api/anchor-ai            # 405
 ```
 
 ### Legacy Vercel
 - `vercel.json` and `api/` are legacy: Vercel (https://anchor-chi-eight.vercel.app) stays up until the Developer retires it. Don't extend them.
-- Dropbox redirect URI is `https://anchorsapp.pages.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
+- Dropbox redirect URI is `https://anchor.racstan.dev/dropbox/callback` (`DROPBOX_RELEASE_REDIRECT_URI` in `src/lib/sync.ts`); it must be registered in the Dropbox App Console.
 
 ### Common Pitfalls for Agents
 - Run `npm run build` before `wrangler pages deploy`; Pages serves whatever is in `dist/`.
