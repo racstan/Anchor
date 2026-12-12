@@ -69,6 +69,7 @@ import {
   Zap,
   UserRound,
   Video as VideoIcon,
+  AudioLines,
   WandSparkles,
   Waypoints,
   X,
@@ -136,6 +137,20 @@ import type { UserProfile, WorkspacePreferences } from './lib/workspace'
 import { listDrafts, readDraft, removeDraft, writeDraft } from './lib/drafts'
 import type { DraftKind } from './lib/drafts'
 import VibeMode from './VibeMode'
+import SnapshotMode, { SnapshotCapture } from './SnapshotMode'
+import type { SnapshotReviewDraft } from './SnapshotMode'
+import {
+  buildSnapshotAIPrompt,
+  isSnapshotCaptureUrl,
+  readSnapshotSettings,
+  readSnapshotState,
+  snapshotDisplayTitle,
+  formatSnapshotMoment,
+  writeSnapshotSettings,
+  writeSnapshotState,
+} from './lib/snapshot'
+import type { Snapshot, SnapshotSettings, SnapshotState } from './lib/snapshot'
+import { clearSnapshotMedia } from './lib/snapshot-media'
 import { PlanCard, PlanProvider, PlusBadge } from './PlanUI'
 import { usePlan, usePlanController } from './planState'
 import { effectiveTheme } from './lib/plan'
@@ -863,6 +878,15 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
               <span className="onboarding-choice-mark" />
               <span><strong>Vibe mode</strong><small>Just Lists of Items. Switch any time from the top bar.</small></span>
             </button>
+            <button
+              className={`onboarding-choice ${modeChoice === 'snapshot' ? 'selected' : ''}`}
+              type="button"
+              aria-pressed={modeChoice === 'snapshot'}
+              onClick={() => setModeChoice('snapshot')}
+            >
+              <span className="onboarding-choice-mark" />
+              <span><strong>Snapshot mode</strong><small>Record a strong feeling in one tap, review it once it has passed. Private to this device.</small></span>
+            </button>
           </div>
           {modeChoice === 'full' && <div className="onboarding-choice-group" role="group" aria-label="Choose how to begin">
             <span className="onboarding-choice-label">How would you like to begin?</span>
@@ -1053,6 +1077,13 @@ function AnchorApp() {
   const [state, setState] = useState<AnchorState>(() => readAnchorState())
   const [appMode, setAppMode] = useState<AppMode>(() => readAppMode())
   const [vibe, setVibe] = useState<VibeState>(() => readVibeState())
+  const [snapshots, setSnapshots] = useState<SnapshotState>(() => readSnapshotState())
+  const [snapshotSettings, setSnapshotSettings] = useState<SnapshotSettings>(() => readSnapshotSettings())
+  // The capture-only screen (home-screen shortcut or /snapshot/capture) skips the PIN.
+  const [captureOnly, setCaptureOnly] = useState(() => typeof window !== 'undefined' && isSnapshotCaptureUrl(window.location.href))
+  const [composerInitialTitle, setComposerInitialTitle] = useState<string>()
+  const [journalFocusId, setJournalFocusId] = useState<string>()
+  const [journalDraft, setJournalDraft] = useState<{ title: string; content: string }>()
   const [profile, setProfile] = useState<UserProfile>(() => readUserProfile())
   const [security, setSecurity] = useState<SecuritySettings>(() => readSecuritySettings())
   const [isLocked, setIsLocked] = useState(() => Boolean(readSecuritySettings().pinHash))
@@ -1128,6 +1159,19 @@ function AnchorApp() {
     appModeRef.current = appMode
     writeAppMode(appMode)
   }, [appMode])
+
+  useEffect(() => {
+    writeSnapshotState(snapshots)
+  }, [snapshots])
+
+  useEffect(() => {
+    writeSnapshotSettings(snapshotSettings)
+  }, [snapshotSettings])
+
+  // A Journal draft about a Snapshot is offered once, on the Journal page it opened.
+  useEffect(() => {
+    if (activeView !== 'journal' || appMode !== 'full') setJournalDraft(undefined)
+  }, [activeView, appMode])
 
   useEffect(() => {
     profileRef.current = profile
@@ -1679,6 +1723,7 @@ function AnchorApp() {
       try {
         const { getCurrent, onOpenUrl } = await import('@tauri-apps/plugin-deep-link')
         const handleUrls = (urls: string[]) => {
+          if (urls.some((url) => isSnapshotCaptureUrl(url))) setCaptureOnly(true)
           const callbackUrl = urls.find((url) => isDropboxNativeCallbackUrl(url))
           if (callbackUrl) handleDropboxCallbackUrl(callbackUrl)
         }
@@ -2118,7 +2163,7 @@ function AnchorApp() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (appModeRef.current === 'vibe') {
+      if (appModeRef.current !== 'full') {
         return
       }
 
@@ -2354,6 +2399,7 @@ function AnchorApp() {
       anchors: [newAnchor, ...currentState.anchors],
     }))
     setIsComposerOpen(false)
+    setComposerInitialTitle(undefined)
     navigate(formData.scope === 'global' ? 'global' : 'projects', formData.projectId)
     showToast('Your new anchor is close now.')
   }
@@ -2661,14 +2707,14 @@ function AnchorApp() {
   }
 
   const resetDevice = () => {
-    if (!window.confirm('Reset Anchor on this device? This removes your workspace, profile, AI settings, and PIN.')) {
+    if (!window.confirm('Reset Anchor on this device? This removes your workspace, Lists, Snapshots and their recordings, profile, AI settings, and PIN.')) {
       return
     }
 
     Object.keys(window.localStorage)
       .filter((key) => key.startsWith('anchor-'))
       .forEach((key) => window.localStorage.removeItem(key))
-    void clearAnchorAttachmentFiles().finally(() => window.location.reload())
+    void Promise.allSettled([clearAnchorAttachmentFiles(), clearSnapshotMedia()]).finally(() => window.location.reload())
   }
 
   const exportWorkspace = () => {
@@ -2730,6 +2776,62 @@ function AnchorApp() {
 
     showToast(message)
     return message
+  }
+
+  const rootClassName = `${themeClassNames(shownTheme)} ${isNativeApp() && getAppPlatform() === 'android' ? 'native-android' : ''}`
+
+  // Leaving the capture-only screen goes through the PIN like any other way in.
+  const leaveSnapshotCapture = () => {
+    if (isSnapshotCaptureUrl(window.location.href)) window.history.replaceState(null, document.title, '/')
+    setCaptureOnly(false)
+    setAppMode('snapshot')
+  }
+
+  // Runs only when the person asks for it on one Snapshot, and only while
+  // "Allow AI on Snapshots" is on. Only the text is sent, never the recording.
+  const draftSnapshotReview = async (snapshot: Snapshot): Promise<SnapshotReviewDraft> => {
+    if (!snapshotSettings.allowAI) throw new Error('AI is off for Snapshots. Turn it on in Snapshot settings.')
+    if (!isAIReady(aiSettings)) throw new Error('Connect an AI provider in Settings first.')
+    const response = await completeAIChat(aiSettings, [
+      {
+        role: 'system',
+        content: 'You help a person look back at a private moment they captured while a feeling was strong. The feeling has faded now. '
+          + 'Suggest a calm, kind Review. Reply with JSON only: {"insight": string, "pattern": string, "nextAction": string}. '
+          + 'insight: what the moment was really about, in one or two sentences. pattern: what it may point to over time, in one or two sentences, without diagnosing. '
+          + 'nextAction: one small concrete step. Speak to the person as "you". Use only what they wrote.',
+      },
+      { role: 'user', content: buildSnapshotAIPrompt(snapshot) },
+    ])
+    const object = parseAIObject(response)
+    const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+    return { insight: text(object.insight), pattern: text(object.pattern), nextAction: text(object.nextAction) }
+  }
+
+  const makeAnchorFromSnapshot = (text: string) => {
+    setComposerInitialTitle(text.trim())
+    switchMode('full')
+    setIsComposerOpen(true)
+  }
+
+  const writeJournalAboutSnapshot = (snapshot: Snapshot) => {
+    setJournalFocusId(createId('journal-draft'))
+    setJournalDraft({
+      title: `About “${snapshotDisplayTitle(snapshot)}”`,
+      content: `Snapshot from ${formatSnapshotMoment(snapshot.capturedAt)}\n\n`,
+    })
+    switchMode('full')
+    navigate('journal')
+  }
+
+  if (captureOnly) {
+    return (
+      <SnapshotCapture
+        rootClassName={rootClassName}
+        customEmotions={snapshots.customEmotions}
+        onStateChange={setSnapshots}
+        onOpenSnapshots={leaveSnapshotCapture}
+      />
+    )
   }
 
   if (isLocked && security.pinHash) {
@@ -2815,6 +2917,34 @@ function AnchorApp() {
         onSavePin={savePin}
         onRemovePin={removePin}
         onLockNow={() => setIsLocked(true)}
+        notice={toast}
+      />
+    )
+  }
+
+  if (appMode === 'snapshot') {
+    return (
+      <SnapshotMode
+        state={snapshots}
+        onStateChange={setSnapshots}
+        settings={snapshotSettings}
+        onSettingsChange={setSnapshotSettings}
+        profileName={profile.name}
+        rootClassName={rootClassName}
+        theme={shownTheme}
+        nextThemeLabel={themeLabel(shownTheme, plan.plus)}
+        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
+        onSwitchMode={switchMode}
+        hasPin={Boolean(security.pinHash)}
+        onLockNow={() => setIsLocked(true)}
+        onOpenFullSettings={() => {
+          switchMode('full')
+          openSettings()
+        }}
+        aiReady={isAIReady(aiSettings)}
+        onDraftReview={draftSnapshotReview}
+        onMakeAnchor={makeAnchorFromSnapshot}
+        onWriteJournal={writeJournalAboutSnapshot}
         notice={toast}
       />
     )
@@ -2916,6 +3046,8 @@ function AnchorApp() {
   } else if (activeView === 'journal') {
     pageContent = (
       <JournalView
+        key={journalFocusId ?? 'journal'}
+        initialDraft={journalDraft}
         entries={state.journals}
         onSaveEntry={saveJournalEntry}
         onDeleteEntry={deleteJournalEntry}
@@ -3360,6 +3492,15 @@ function AnchorApp() {
               <Zap size={18} />
             </button>
             <button
+              className="icon-button mode-switch"
+              type="button"
+              aria-label="Switch to Snapshot mode"
+              title="Switch to Snapshot mode"
+              onClick={() => switchMode('snapshot')}
+            >
+              <AudioLines size={18} />
+            </button>
+            <button
               className={`icon-button theme-toggle theme-toggle-${shownTheme}`}
               type="button"
               aria-label={`Switch to ${themeLabel(shownTheme, plan.plus)} theme`}
@@ -3390,12 +3531,16 @@ function AnchorApp() {
 
       {isComposerOpen && (
         <AnchorComposer
-          key={`new-anchor-${activeProjectId ?? 'global'}`}
+          key={`new-anchor-${activeProjectId ?? 'global'}-${composerInitialTitle ?? ''}`}
           projects={state.projects}
           defaultProjectId={activeProjectId}
+          initialTitle={composerInitialTitle}
           settings={aiSettings}
           onOpenSettings={openAISettings}
-          onClose={() => setIsComposerOpen(false)}
+          onClose={() => {
+            setIsComposerOpen(false)
+            setComposerInitialTitle(undefined)
+          }}
           onSubmit={addAnchor}
         />
       )}
@@ -7556,12 +7701,13 @@ function NotesView({ notes, settings, onOpenSettings, onSaveNote, onDeleteNote }
 }
 
 interface JournalViewProps {
+  initialDraft?: { title: string; content: string }
   entries: JournalEntry[]
   onSaveEntry: (entry: JournalEntry) => void
   onDeleteEntry: (entryId: string) => void
 }
 
-function JournalView({ entries, onSaveEntry, onDeleteEntry }: JournalViewProps) {
+function JournalView({ initialDraft, entries, onSaveEntry, onDeleteEntry }: JournalViewProps) {
   const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   const today = dateKey(new Date())
   const [selectedDate, setSelectedDate] = useState(today)
@@ -7569,8 +7715,8 @@ function JournalView({ entries, onSaveEntry, onDeleteEntry }: JournalViewProps) 
   const [activeId, setActiveId] = useState<string>()
   const [query, setQuery] = useState('')
   const activeEntry = entries.find((entry) => entry.id === activeId)
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
+  const [title, setTitle] = useState(initialDraft?.title ?? '')
+  const [content, setContent] = useState(initialDraft?.content ?? '')
   const [entryDate, setEntryDate] = useState(today)
   const [attachments, setAttachments] = useState<AnchorAttachment[]>([])
   const selectedDateLabel = new Date(`${selectedDate}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
@@ -9063,6 +9209,8 @@ function Modal({ title, eyebrow, children, onClose, className = '' }: ModalProps
 interface AnchorComposerProps {
   projects: Project[]
   defaultProjectId?: string
+  // Prefills the title, e.g. from a Snapshot Review's next action.
+  initialTitle?: string
   settings: AISettings
   onOpenSettings: () => void
   onClose: () => void
@@ -9072,6 +9220,7 @@ interface AnchorComposerProps {
 function AnchorComposer({
   projects,
   defaultProjectId,
+  initialTitle,
   settings,
   onOpenSettings,
   onClose,
@@ -9095,6 +9244,11 @@ function AnchorComposer({
     initialDraft,
     (value) => Boolean(value.title.trim() || value.body.trim() || value.tag.trim() || value.evidenceLabel.trim() || value.evidenceUrl.trim() || value.attachments.length),
   )
+  useEffect(() => {
+    if (initialTitle) setDraft((current) => ({ ...current, title: initialTitle }))
+    // Only when the composer opens with a title to prefill.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTitle])
   const updateDraft = (changes: Partial<AnchorComposerDraft>) => {
     setDraft((current) => ({ ...current, ...changes }))
   }

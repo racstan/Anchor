@@ -1,4 +1,3 @@
-import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { crc32, createZip, readZip } from './zip'
 
@@ -29,7 +28,7 @@ describe('zip', () => {
   it('opens deflated entries', async () => {
     const zip = createZip([{ name: 'a.txt', data: text('placeholder!') }])
     const payload = text('hello hello hello hello')
-    const deflated = new Uint8Array(deflateRawSync(payload))
+    const deflated = new Uint8Array(await new Response(new Blob([payload]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
     // Rebuild the single entry as deflated, adjusting sizes and offsets.
     const head = zip.slice(0, 30 + 5)
     const hv = new DataView(head.buffer)

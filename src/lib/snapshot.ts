@@ -99,6 +99,7 @@ export type SnapshotImportMode = 'merge' | 'replace'
 
 export const SNAPSHOT_STORAGE_KEY = 'anchor-snapshot-state-v1'
 export const SNAPSHOT_SETTINGS_STORAGE_KEY = 'anchor-snapshot-settings-v1'
+export const SNAPSHOT_PRIVACY_LINE = 'Anchor collects nothing you write or record.'
 export const SNAPSHOT_CAPTURE_PATH = '/snapshot/capture'
 export const SNAPSHOT_CAPTURE_DEEP_LINK = 'anchor://snapshot/capture'
 
