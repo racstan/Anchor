@@ -25,7 +25,8 @@ npx wrangler pages deploy dist --project-name anchorsapp --branch main   # Wrang
 - **Auto-deploy:** connect `racstan/Anchor` (`main`) in Cloudflare → Workers & Pages → anchorsapp → Settings → Builds (build `npm run build`, output `dist`). Until connected, deploy by hand.
 
 ### API Relay
-- `/api/anchor-ai` → `handleAIRequest` in `src/lib/ai-relay.ts`: forwards POST `{ url, method, headers, body }` to HTTPS providers (http only on loopback). No persistence, never log keys.
+- `/api/anchor-ai` → `handleAIRequest` in `src/lib/ai-relay.ts`: forwards a same-origin POST `{ url, method, headers, body }` (GET/POST only, 2 MiB cap, no redirects) to the AI provider hosts in `RELAY_ALLOWED_HOSTS`; a new built-in provider's host must be added there (a test checks). Loopback and unlisted custom hosts are called directly from the browser. No persistence, never log keys.
+- **Security headers:** `public/_headers` (web CSP etc.) and `app.security.csp` in `src-tauri/tauri.conf.json` must allow any new external origin the app loads from; no inline scripts (the theme boot script is `public/theme-boot.js`).
 - `/api/license` → `handleLicenseRequest` in `src/lib/license-relay.ts`: only activate/validate/deactivate (`src/lib/license-endpoints.ts`).
 - Both are pure `(Request) => Promise<Response>`. `vite-ai-proxy.ts` / `vite-license-proxy.ts` adapt them to Node via `vite-node-adapter.ts` for `vite dev`/`preview` (and legacy Vercel). One copy of the logic; tests in `src/lib/relays.test.ts`.
 
@@ -59,7 +60,7 @@ curl https://anchor.racstan.dev/api/anchor-ai            # 405
   - `android` (ubuntu): `tauri android build --ci --apk true --aab true` → signed universal release `apk` + `aab`. Direct-APK Android releases can download and launch the system installer from inside Anchor; Android still requires user confirmation and may require the one-time install-from-this-source permission. The in-app Tauri updater plugin remains desktop-only.
 - **Tooling:** `tauri-apps/tauri-action@v0`, `dtolnay/rust-toolchain@stable`, `actions/setup-node@v4`, `actions/setup-java@v4` + `android-actions/setup-android@v3`
 - **Release creation:** Tauri action creates GitHub Release `vX.Y.Z` and attaches desktop bundles; the Android job uses `gh release upload` to append the signed `apk/aab`. It also uploads `anchor-android-apk-aab` as a workflow artifact.
-- **Version source:** `src-tauri/tauri.conf.json` (`version`) + `package.json` (`version`) + `src-tauri/Cargo.toml` — keep them in sync before tagging (currently `0.1.23`).
+- **Version source:** `src-tauri/tauri.conf.json` (`version`) + `package.json` (`version`) + `src-tauri/Cargo.toml` — keep them in sync before tagging (currently `0.1.24`).
 - **Local test before tag:**
   ```bash
   npm run build                      # must pass

@@ -23,6 +23,31 @@ export interface EvidenceSource {
   url: string
 }
 
+/**
+ * The evidence link to save, or undefined when it is not a web link. Only http and https are
+ * allowed (never javascript:, data: or file:); a bare address such as `example.com/x` gets https.
+ */
+export function safeEvidenceUrl(value: string): string | undefined {
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+  try {
+    const url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname) return undefined
+    return url.href
+  } catch {
+    return undefined
+  }
+}
+
+function normalizeEvidence(anchor: Anchor): Anchor {
+  if (!anchor.evidence) return anchor
+  const url = typeof anchor.evidence.url === 'string' ? safeEvidenceUrl(anchor.evidence.url) : undefined
+  if (url === anchor.evidence.url) return anchor
+  const { evidence, ...rest } = anchor
+  return url ? { ...rest, evidence: { ...evidence, url } } : rest
+}
+
 export type AnchorAttachmentKind = 'image' | 'video' | 'audio' | 'file' | 'link'
 export type AnchorAttachmentSource = 'file' | 'link'
 
@@ -731,7 +756,7 @@ export function normalizeAnchorState(state: AnchorState): AnchorState {
 
   return {
     projects,
-    anchors: normalizeSerials(withoutDeleted(state.anchors, deleted)),
+    anchors: normalizeSerials(withoutDeleted(state.anchors, deleted)).map(normalizeEvidence),
     decisions,
     notes: normalizeSerials(withoutDeleted(state.notes, deleted)),
     journals: normalizeSerials(withoutDeleted(state.journals ?? [], deleted)),
@@ -786,14 +811,75 @@ export function readAnchorState(): AnchorState {
   }
 }
 
-export function writeAnchorState(state: AnchorState): void {
+function sameRecords(a: TimedRecord[], b: TimedRecord[]): boolean {
+  if (a.length !== b.length) return false
+  const byId = new Map(b.map((record) => [record.id, JSON.stringify(record)]))
+  return a.every((record) => byId.get(record.id) === JSON.stringify(record))
+}
+
+function sameDeletions(a: DeletionRecords = {}, b: DeletionRecords = {}): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((id) => a[id] === b[id])
+}
+
+/**
+ * Folds the workspace another tab just saved (the raw `storage` event value) into this tab's
+ * state with `mergeAnchorStates`. When the merge adds nothing of this tab's own, the other tab's
+ * copy is taken as is, so the two tabs settle on one identical saved value instead of rewriting
+ * each other's record order forever. Returns undefined for a missing or unreadable value.
+ */
+export function mergeExternalAnchorState(current: AnchorState, rawValue: string | null): AnchorState | undefined {
+  if (!rawValue) return undefined
+  let parsed: AnchorState
+  try {
+    parsed = JSON.parse(rawValue) as AnchorState
+  } catch {
+    return undefined
+  }
+  if (!parsed || !Array.isArray(parsed.anchors) || !Array.isArray(parsed.projects)) return undefined
+
+  const incoming = normalizeAnchorState({
+    anchors: parsed.anchors,
+    projects: parsed.projects,
+    decisions: Array.isArray(parsed.decisions) ? parsed.decisions : [],
+    notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+    journals: Array.isArray(parsed.journals) ? parsed.journals : [],
+    deleted: parsed.deleted,
+  })
+  const merged = mergeAnchorStates(current, incoming)
+  const addsNothing = sameRecords(merged.anchors, incoming.anchors) &&
+    sameRecords(merged.projects, incoming.projects) &&
+    sameRecords(merged.decisions, incoming.decisions) &&
+    sameRecords(merged.notes, incoming.notes) &&
+    sameRecords(merged.journals ?? [], incoming.journals ?? []) &&
+    sameDeletions(merged.deleted, incoming.deleted)
+  return addsNothing ? incoming : merged
+}
+
+/** True for the browser's "storage is full" error, whatever name the engine gives it. */
+export function isQuotaExceededError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { name, code } = error as { name?: unknown; code?: unknown }
+  return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014
+}
+
+/** `saved`, `quota` (storage is full) or `failed` (storage unavailable or another error). */
+export type AnchorStateWriteResult = 'saved' | 'quota' | 'failed'
+
+/** Saves the workspace to localStorage. Never throws: callers show the result to the user. */
+export function writeAnchorState(state: AnchorState): AnchorStateWriteResult {
   if (typeof window === 'undefined') {
-    return
+    return 'saved'
   }
 
-  const normalizedState = normalizeAnchorState(state)
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedState))
-  window.localStorage.setItem(PATHS_SEED_STORAGE_KEY, 'true')
+  try {
+    const normalizedState = normalizeAnchorState(state)
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedState))
+    window.localStorage.setItem(PATHS_SEED_STORAGE_KEY, 'true')
+    return 'saved'
+  } catch (error) {
+    return isQuotaExceededError(error) ? 'quota' : 'failed'
+  }
 }
 
 export interface TextSearchMatch {

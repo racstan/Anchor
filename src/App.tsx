@@ -86,6 +86,9 @@ import {
   readAnchorState,
   recordDeletions,
   writeAnchorState,
+  safeEvidenceUrl,
+  mergeExternalAnchorState,
+  STORAGE_KEY as ANCHOR_STATE_STORAGE_KEY,
 } from './lib/anchors'
 import {
   clearAnchorAttachmentFiles,
@@ -1778,9 +1781,34 @@ function AnchorApp() {
     }
   }
 
+  const lastStateWriteRef = useRef<'saved' | 'quota' | 'failed'>('saved')
+
   useEffect(() => {
-    writeAnchorState(state)
+    const result = writeAnchorState(state)
+    // Tell the user once when saving starts failing, not on every keystroke after.
+    if (result !== 'saved' && lastStateWriteRef.current === 'saved') {
+      setToast(result === 'quota'
+        ? 'Storage is full, so your latest changes are not saved. Download a backup in Settings → Data and remove large attachments.'
+        : 'Anchor could not save your latest changes on this device. Download a backup in Settings → Data.')
+    }
+    lastStateWriteRef.current = result
   }, [state])
+
+  // Another tab saved the workspace: fold its changes in instead of overwriting them at our next save.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage) return
+      if (event.key === null || (event.key === ANCHOR_STATE_STORAGE_KEY && event.newValue === null)) {
+        // The other tab erased the workspace (Settings → Data → reset): follow it rather than write ours back.
+        window.location.reload()
+        return
+      }
+      if (event.key !== ANCHOR_STATE_STORAGE_KEY) return
+      setState((current) => mergeExternalAnchorState(current, event.newValue) ?? current)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   useEffect(() => {
     writeUserProfile(profile)
@@ -1842,7 +1870,8 @@ function AnchorApp() {
       return
     }
 
-    const timeout = window.setTimeout(() => setToast(undefined), 3200)
+    // Longer messages (a storage warning) stay long enough to read.
+    const timeout = window.setTimeout(() => setToast(undefined), Math.max(3200, toast.length * 60))
 
     return () => window.clearTimeout(timeout)
   }, [toast])
@@ -9220,6 +9249,7 @@ function AnchorComposer({
     evidenceUrl: '',
     attachments: [],
   }
+  const [evidenceError, setEvidenceError] = useState<string>()
   const [draft, setDraft, hasDraft, clearDraft] = useAutosavedDraft(
     `anchor:new:${defaultProjectId ?? 'global'}`,
     'anchor',
@@ -9247,9 +9277,14 @@ function AnchorComposer({
       return
     }
 
+    const evidenceUrl = safeEvidenceUrl(draft.evidenceUrl)
+    if (draft.evidenceUrl.trim() && !evidenceUrl) {
+      setEvidenceError('Use a web link that starts with http:// or https://.')
+      return
+    }
     const evidence =
-      draft.evidenceLabel.trim() && draft.evidenceUrl.trim()
-        ? { label: draft.evidenceLabel.trim(), url: draft.evidenceUrl.trim() }
+      draft.evidenceLabel.trim() && evidenceUrl
+        ? { label: draft.evidenceLabel.trim(), url: evidenceUrl }
         : undefined
 
     clearDraft()
@@ -9378,9 +9413,15 @@ function AnchorComposer({
             <span>Evidence URL <em>optional</em></span>
             <input
               value={draft.evidenceUrl}
-              onChange={(event) => updateDraft({ evidenceUrl: event.target.value })}
+              inputMode="url"
+              aria-invalid={evidenceError ? true : undefined}
+              onChange={(event) => {
+                setEvidenceError(undefined)
+                updateDraft({ evidenceUrl: event.target.value })
+              }}
               placeholder="https://..."
             />
+            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
           </label>
         </div>
         <label className="pin-toggle">
@@ -9431,6 +9472,7 @@ function AnchorEditModal({
     evidenceUrl: anchor.evidence?.url ?? '',
     attachments: anchor.attachments ?? [],
   }
+  const [evidenceError, setEvidenceError] = useState<string>()
   const [draft, setDraft, hasDraft, clearDraft] = useAutosavedDraft(
     `anchor:edit:${anchor.id}`,
     'anchor',
@@ -9464,9 +9506,14 @@ function AnchorEditModal({
       return
     }
 
+    const evidenceUrl = safeEvidenceUrl(draft.evidenceUrl)
+    if (draft.evidenceUrl.trim() && !evidenceUrl) {
+      setEvidenceError('Use a web link that starts with http:// or https://.')
+      return
+    }
     const evidence =
-      draft.evidenceLabel.trim() && draft.evidenceUrl.trim()
-        ? { label: draft.evidenceLabel.trim(), url: draft.evidenceUrl.trim() }
+      draft.evidenceLabel.trim() && evidenceUrl
+        ? { label: draft.evidenceLabel.trim(), url: evidenceUrl }
         : undefined
 
     clearDraft()
@@ -9617,9 +9664,15 @@ function AnchorEditModal({
             <span>Evidence URL <em>optional</em></span>
             <input
               value={draft.evidenceUrl}
-              onChange={(event) => updateDraft({ evidenceUrl: event.target.value })}
+              inputMode="url"
+              aria-invalid={evidenceError ? true : undefined}
+              onChange={(event) => {
+                setEvidenceError(undefined)
+                updateDraft({ evidenceUrl: event.target.value })
+              }}
               placeholder="https://..."
             />
+            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
           </label>
         </div>
         <label className="pin-toggle">

@@ -278,4 +278,17 @@ export const APP_CHANGELOG: readonly AppChangelogEntry[] = [
       'Selected-day and repeating-interval notification schedules with native Android reminders',
     ],
   },
+  {
+    version: '0.1.24',
+    title: 'Three ways in, safer underneath',
+    summary: 'Anchor gains Vibe mode and Snapshot mode beside the full workspace, a calmer Harbor Paper look, and a round of safety work so your data stays yours.',
+    highlights: [
+      'Vibe mode for simple Lists and Snapshot mode for one-tap voice notes, each with its own private space',
+      'Harbor Paper design with System, Light, Dark and Dusk themes and larger touch targets',
+      'Anchor Plus licences, a redesigned journal calendar, and the web app at anchor.racstan.dev',
+      'Deletes stay deleted across sync, two open tabs no longer overwrite each other, and a full storage warns you instead of failing quietly',
+      'Local AI models such as Ollama work from the web app, and the AI relay only reaches known providers',
+      'A recovery screen with a one-click backup if something goes wrong, plus stricter web and desktop security policies',
+    ],
+  },
 ]

@@ -7,22 +7,8 @@
     <meta name="theme-color" content="#f6f4ef" />
     <meta name="description" content="Anchor the thoughts and context you want to remember." />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script>
-      // Keep in step with src/lib/theme.ts (choices) and the --canvas tokens in src/App.css.
-      try {
-        const stored = localStorage.getItem('anchor-theme-v1')
-        const choice = stored === 'light' || stored === 'dark' || stored === 'dusk' ? stored : 'system'
-        const theme = choice === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : choice
-        const canvas = { light: '#f6f4ef', dark: '#0d1016', dusk: '#15131c' }
-        document.documentElement.dataset.theme = theme
-        document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', canvas[theme])
-      } catch {
-        // Theme preference is optional before the app loads.
-      }
-    </script>
+    <!-- Pre-paint theme, external so the CSP needs no inline script (public/_headers, tauri.conf.json). -->
+    <script src="/theme-boot.js"></script>
     <title>Anchor — your steady place</title>
   </head>
   <body>
