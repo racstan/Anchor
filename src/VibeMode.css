@@ -423,7 +423,7 @@
 }
 
 .vibe-delete:hover:not(:disabled) {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .vibe-item-main .vibe-icon-button {
@@ -497,16 +497,16 @@
 .vibe-undo {
   min-height: 30px;
   padding: 0 12px;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--on-night);
+  border: 1px solid color-mix(in srgb, var(--on-night) 24%, transparent);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--on-night) 10%, transparent);
   font-size: 12.5px;
   font-weight: 600;
 }
 
 .vibe-undo:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--on-night) 20%, transparent);
 }
 
 /* ---------- Phones ---------- */

@@ -28,14 +28,14 @@ html {
   min-width: 320px;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--line-strong, #cbd5e1) transparent;
-  background: var(--canvas, #f6f7f9);
+  scrollbar-color: var(--line-strong) transparent;
+  background: var(--canvas);
 }
 
 html[data-theme='dark'],
 html[data-theme='dusk'] {
   color-scheme: dark;
-  scrollbar-color: var(--line-strong, #475569) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 body {
@@ -43,8 +43,8 @@ body {
   min-height: 100vh;
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--canvas, #f6f7f9);
-  color: var(--ink, #1e293b);
+  background: var(--canvas);
+  color: var(--ink);
   overflow-x: hidden;
 }
 
@@ -69,12 +69,12 @@ select:focus-visible,
 summary:focus-visible,
 [role='button']:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--primary, #4f52e8);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--primary-ring, rgba(79, 82, 232, 0.2));
+  background: var(--primary-ring);
 }
 
 ::-webkit-scrollbar {
@@ -83,7 +83,7 @@ summary:focus-visible,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--line-strong, #cbd5e1);
+  background: var(--line-strong);
   border-radius: 999px;
 }
 
