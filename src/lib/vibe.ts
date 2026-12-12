@@ -31,7 +31,7 @@ export interface VibeState {
   deleted: Record<string, string>
 }
 
-export type AppMode = 'full' | 'vibe'
+export type AppMode = 'full' | 'vibe' | 'snapshot'
 export type VibeImportMode = 'merge' | 'replace'
 
 export const VIBE_STORAGE_KEY = 'anchor-vibe-state-v1'
@@ -170,7 +170,8 @@ export function writeVibeState(state: VibeState): void {
 export function readAppMode(): AppMode {
   if (typeof window === 'undefined') return 'full'
   try {
-    return window.localStorage.getItem(APP_MODE_STORAGE_KEY) === 'vibe' ? 'vibe' : 'full'
+    const stored = window.localStorage.getItem(APP_MODE_STORAGE_KEY)
+    return stored === 'vibe' || stored === 'snapshot' ? stored : 'full'
   } catch {
     return 'full'
   }
