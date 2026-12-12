@@ -1870,7 +1870,8 @@ function AnchorApp() {
       return
     }
 
-    const timeout = window.setTimeout(() => setToast(undefined), 3200)
+    // Longer messages (a storage warning) stay long enough to read.
+    const timeout = window.setTimeout(() => setToast(undefined), Math.max(3200, toast.length * 60))
 
     return () => window.clearTimeout(timeout)
   }, [toast])
@@ -9420,7 +9421,7 @@ function AnchorComposer({
               }}
               placeholder="https://..."
             />
-            {evidenceError && <small className="settings-error" role="alert"><CircleAlert size={14} /> <span>{evidenceError}</span></small>}
+            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
           </label>
         </div>
         <label className="pin-toggle">
@@ -9671,7 +9672,7 @@ function AnchorEditModal({
               }}
               placeholder="https://..."
             />
-            {evidenceError && <small className="settings-error" role="alert"><CircleAlert size={14} /> <span>{evidenceError}</span></small>}
+            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
           </label>
         </div>
         <label className="pin-toggle">
