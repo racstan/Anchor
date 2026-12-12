@@ -112,7 +112,12 @@ function microphoneError(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Recording could not start. You can type instead.'
 }
 
-function useRecorder() {
+// A recording cut off by leaving the screen is still saved through onInterrupted.
+function useRecorder(onInterrupted?: (recording: Recording) => void) {
+  const interruptedRef = useRef(onInterrupted)
+  useEffect(() => {
+    interruptedRef.current = onInterrupted
+  })
   const [phase, setPhase] = useState<RecorderPhase>('idle')
   const [elapsed, setElapsed] = useState(0)
   const [level, setLevel] = useState(0)
@@ -139,9 +144,18 @@ function useRecorder() {
   useEffect(() => () => {
     const recorder = recorderRef.current
     if (recorder && recorder.state !== 'inactive') {
-      recorder.ondataavailable = null
-      recorder.onstop = null
+      const durationMs = performance.now() - startRef.current
+      const startedAt = startedAtRef.current
+      recorder.onstop = () => {
+        const mimeType = recorder.mimeType || pickMimeType() || 'audio/webm'
+        const blob = new Blob(chunksRef.current, { type: mimeType })
+        chunksRef.current = []
+        release()
+        interruptedRef.current?.({ blob, mimeType, durationMs, startedAt })
+      }
       recorder.stop()
+      recorderRef.current = null
+      return
     }
     release()
   }, [release])
@@ -238,8 +252,25 @@ interface RecorderProps {
   compact?: boolean
 }
 
+async function persistRecording(result: Recording, onStateChange: StateUpdate): Promise<{ snapshot: Snapshot; error?: string }> {
+  const audioId = createId('audio')
+  let audio: Snapshot['audio']
+  let error: string | undefined
+  if (result.blob.size > 0) {
+    try {
+      await saveSnapshotMedia(audioId, result.blob)
+      audio = { id: audioId, mimeType: result.mimeType, durationMs: Math.round(result.durationMs), size: result.blob.size }
+    } catch (reason) {
+      error = reason instanceof Error ? reason.message : 'The recording could not be saved on this device.'
+    }
+  }
+  const snapshot = createSnapshot(result.startedAt || new Date().toISOString(), audio)
+  onStateChange((current) => addSnapshot(current, snapshot))
+  return { snapshot, error }
+}
+
 function SnapshotRecorder({ onStateChange, onCaptured, compact = false }: RecorderProps) {
-  const recorder = useRecorder()
+  const recorder = useRecorder((interrupted) => void persistRecording(interrupted, onStateChange))
   const [saveError, setSaveError] = useState<string>()
   const recording = recorder.phase === 'recording'
   const busy = recorder.phase === 'starting' || recorder.phase === 'saving'
@@ -248,20 +279,10 @@ function SnapshotRecorder({ onStateChange, onCaptured, compact = false }: Record
   const finish = async () => {
     const result = await recorder.stop()
     if (!result) return
-    const audioId = createId('audio')
-    let audio: Snapshot['audio']
-    if (result.blob.size > 0) {
-      try {
-        await saveSnapshotMedia(audioId, result.blob)
-        audio = { id: audioId, mimeType: result.mimeType, durationMs: Math.round(result.durationMs), size: result.blob.size }
-        setSaveError(undefined)
-      } catch (error) {
-        setSaveError(error instanceof Error ? error.message : 'The recording could not be saved on this device.')
-      }
-    }
-    const snapshot = createSnapshot(result.startedAt || new Date().toISOString(), audio)
-    onStateChange((current) => addSnapshot(current, snapshot))
-    onCaptured(snapshot.id)
+    const { snapshot, error } = await persistRecording(result, onStateChange)
+    // Without its audio the Snapshot is still kept; stay here so the error is seen.
+    if (error) setSaveError(`${error} The moment was kept without its recording.`)
+    else onCaptured(snapshot.id)
   }
 
   const typeInstead = () => {
