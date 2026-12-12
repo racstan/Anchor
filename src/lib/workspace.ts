@@ -1,4 +1,4 @@
-import { normalizeAnchorState } from './anchors'
+import { mergeAnchorStates, normalizeAnchorState, normalizeDeletions, recordDeletions } from './anchors'
 import type { Anchor, AnchorAttachment, AnchorState, ChatMessage, Decision, EvidenceSource, JournalEntry, Note, Project } from './anchors'
 import { normalizeNotificationSettings } from './notifications'
 import type { NotificationSettings } from './notifications'
@@ -206,6 +206,7 @@ function validateState(value: unknown): AnchorState {
     decisions: value.decisions ?? [],
     notes: value.notes ?? [],
     journals: value.journals ?? [],
+    deleted: normalizeDeletions(value.deleted),
   })
 }
 
@@ -346,21 +347,46 @@ export function parseWorkspaceExport(rawValue: string): {
   }
 }
 
-function mergeById<T extends { id: string }>(current: T[], incoming: T[]): T[] {
-  const merged = new Map(current.map((item) => [item.id, item]))
-
-  incoming.forEach((item) => merged.set(item.id, item))
-
-  return Array.from(merged.values())
+// A backup merge uses the same rule as cloud sync: the newer edit wins, so an
+// old backup cannot overwrite newer work, and deletions stay deleted.
+export function mergeWorkspaceState(current: AnchorState, incoming: AnchorState): AnchorState {
+  return mergeAnchorStates(current, incoming)
 }
 
-export function mergeWorkspaceState(current: AnchorState, incoming: AnchorState): AnchorState {
+function allRecords(state: AnchorState): Array<{ id: string }> {
+  return [...state.anchors, ...state.projects, ...state.decisions, ...state.notes, ...(state.journals ?? [])]
+}
+
+/**
+ * A backup Replace: the workspace becomes the backup. Records only this device
+ * has get deletion records, so cloud sync does not bring them back. Records the
+ * backup restores after they were deleted here get a fresh edit time, so the
+ * older deletion on other copies does not remove them again.
+ */
+export function replaceWorkspaceState(
+  current: AnchorState,
+  incoming: AnchorState,
+  at: string = new Date().toISOString(),
+): AnchorState {
+  const incomingIds = new Set(allRecords(incoming).map((record) => record.id))
+  const currentDeleted = current.deleted ?? {}
+  const restore = <T extends { id: string; updatedAt?: string }>(records: T[]): T[] =>
+    records.map((record) => (record.id in currentDeleted ? { ...record, updatedAt: at } : record))
+
+  const deleted = { ...currentDeleted, ...incoming.deleted }
+  for (const id of incomingIds) delete deleted[id]
+
   return normalizeAnchorState({
-    anchors: mergeById(current.anchors, incoming.anchors),
-    projects: mergeById(current.projects, incoming.projects),
-    decisions: mergeById(current.decisions, incoming.decisions),
-    notes: mergeById(current.notes, incoming.notes),
-    journals: mergeById(current.journals, incoming.journals),
+    anchors: restore(incoming.anchors),
+    projects: restore(incoming.projects),
+    decisions: restore(incoming.decisions),
+    notes: restore(incoming.notes),
+    journals: restore(incoming.journals ?? []),
+    deleted: recordDeletions(
+      deleted,
+      allRecords(current).map((record) => record.id).filter((id) => !incomingIds.has(id)),
+      at,
+    ),
   })
 }
 

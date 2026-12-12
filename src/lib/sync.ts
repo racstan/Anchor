@@ -1,4 +1,4 @@
-import { normalizeAnchorState } from './anchors'
+import { mergeAnchorStates } from './anchors'
 import type { AnchorState } from './anchors'
 import type { UserProfile, WorkspacePreferences } from './workspace'
 import type { VibeState } from './vibe'
@@ -346,17 +346,6 @@ export async function refreshDropboxAccessToken(
   }
 }
 
-export function extractDropboxOAuthToken(): string | null {
-  if (typeof window === 'undefined') return null
-
-  // Keep accepting legacy implicit-flow links so an in-progress old login can finish.
-  const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
-  const hashToken = new URLSearchParams(hash).get('access_token')
-  if (hashToken) return hashToken
-
-  return new URLSearchParams(window.location.search).get('access_token')
-}
-
 export type SyncPhase = 'pulling' | 'merging' | 'pushing'
 
 export interface SyncOptions {
@@ -373,46 +362,10 @@ export interface SyncResult {
   timestamp: string
 }
 
-// -------------------------------------------------------------
-// Timestamp-Aware CRDT Merge
-// -------------------------------------------------------------
-
-function mergeRecordsByTimestamp<T extends { id: string; updatedAt?: string; createdAt?: string }>(
-  current: T[],
-  incoming: T[],
-): T[] {
-  const map = new Map<string, T>()
-
-  current.forEach((item) => {
-    map.set(item.id, item)
-  })
-
-  incoming.forEach((incomingItem) => {
-    const existing = map.get(incomingItem.id)
-    if (!existing) {
-      map.set(incomingItem.id, incomingItem)
-      return
-    }
-
-    const incomingTime = incomingItem.updatedAt || incomingItem.createdAt || ''
-    const existingTime = existing.updatedAt || existing.createdAt || ''
-
-    if (incomingTime >= existingTime) {
-      map.set(incomingItem.id, incomingItem)
-    }
-  })
-
-  return Array.from(map.values())
-}
-
+// Cloud sync uses the shared workspace merge: newer edit wins per record and
+// deletion records travel with the vault.
 export function mergeSyncState(current: AnchorState, incoming: AnchorState): AnchorState {
-  return normalizeAnchorState({
-    anchors: mergeRecordsByTimestamp(current.anchors, incoming.anchors),
-    projects: mergeRecordsByTimestamp(current.projects, incoming.projects),
-    decisions: mergeRecordsByTimestamp(current.decisions, incoming.decisions),
-    notes: mergeRecordsByTimestamp(current.notes, incoming.notes),
-    journals: mergeRecordsByTimestamp(current.journals, incoming.journals),
-  })
+  return mergeAnchorStates(current, incoming)
 }
 
 // -------------------------------------------------------------

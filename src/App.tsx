@@ -87,6 +87,7 @@ import {
   getProjectAnchorCount,
   nextSerialNumber,
   readAnchorState,
+  recordDeletions,
   writeAnchorState,
 } from './lib/anchors'
 import {
@@ -128,6 +129,7 @@ import {
   mergeWorkspacePreferences,
   mergeWorkspaceProfile,
   mergeWorkspaceState,
+  replaceWorkspaceState,
   parseWorkspaceExport,
   readUserProfile,
   serializeWorkspaceExport,
@@ -172,7 +174,6 @@ import {
   DEFAULT_VAULT_NAME,
   executeVibeSync,
   executeWorkspaceSync,
-  extractDropboxOAuthToken,
   getDropboxNativeCallbackUrl,
   isDropboxNativeCallbackUrl,
   isNativeDropboxOAuthState,
@@ -1751,16 +1752,10 @@ function AnchorApp() {
       window.location.replace(getDropboxNativeCallbackUrl(window.location.href))
     } else if (callbackPath === '/dropbox/callback') {
       handleDropboxCallbackUrl()
-    } else {
-      // Accept a legacy implicit-flow token during the transition to PKCE.
-      const token = extractDropboxOAuthToken()
-      if (token && !dropboxCallbackHandledRef.current) {
-        dropboxCallbackHandledRef.current = true
-        void applyDropboxToken(token)
-          .catch((err) => showToast(`Dropbox connection error: ${err instanceof Error ? err.message : 'authorization failed.'}`))
-          .finally(cleanDropboxCallbackUrl)
-      }
     }
+    // A bare access_token in the URL is never accepted: without the PKCE state
+    // check, a crafted link could connect someone else's Dropbox and upload
+    // this workspace to it.
 
     return () => {
       deepLinkSetupCancelled = true
@@ -2315,6 +2310,7 @@ function AnchorApp() {
     setState((currentState) => ({
       ...currentState,
       notes: currentState.notes.filter((note) => note.id !== noteId),
+      deleted: recordDeletions(currentState.deleted, [noteId]),
     }))
     showToast('Note removed.')
   }
@@ -2339,6 +2335,7 @@ function AnchorApp() {
     setState((currentState) => ({
       ...currentState,
       journals: currentState.journals.filter((item) => item.id !== entryId),
+      deleted: recordDeletions(currentState.deleted, [entryId]),
     }))
     showToast('Journal entry removed.')
   }
@@ -2500,6 +2497,7 @@ function AnchorApp() {
     setState((currentState) => ({
       ...currentState,
       anchors: currentState.anchors.filter((anchor) => anchor.id !== anchorId),
+      deleted: recordDeletions(currentState.deleted, [anchorId]),
     }))
     setEditingAnchor(undefined)
     if (activeAnchorId === anchorId) {
@@ -2563,6 +2561,12 @@ function AnchorApp() {
             ? { ...anchor, scope: 'global', projectId: undefined, updatedAt: new Date().toISOString() }
             : anchor,
         ),
+      deleted: recordDeletions(currentState.deleted, [
+        projectId,
+        ...(deleteAnchors
+          ? currentState.anchors.filter((anchor) => anchor.projectId === projectId).map((anchor) => anchor.id)
+          : []),
+      ]),
     }))
     setEditingProject(undefined)
     if (activeProjectId === projectId) {
@@ -2577,6 +2581,7 @@ function AnchorApp() {
     setState((currentState) => ({
       ...currentState,
       decisions: currentState.decisions.filter((decision) => decision.id !== decisionId),
+      deleted: recordDeletions(currentState.deleted, [decisionId]),
     }))
     showToast('Decision room removed.')
   }
@@ -2744,9 +2749,21 @@ function AnchorApp() {
     showToast('Your Anchor workspace is ready to keep safe.')
   }
 
-  const importWorkspace = async (file: File, mode: 'replace' | 'merge'): Promise<string> => {
+  const importWorkspace = async (file: File, mode: 'replace' | 'merge'): Promise<string | undefined> => {
     const imported = parseWorkspaceExport(await file.text())
-    const nextState = mode === 'merge' ? mergeWorkspaceState(state, imported.state) : imported.state
+    if (mode === 'replace') {
+      const count = (s: AnchorState) =>
+        `${s.anchors.length} anchors, ${s.projects.length} projects, ${s.notes.length} notes and ${(s.journals ?? []).length} journal entries`
+      const syncNote = syncSettingsRef.current.enabled ? ' With sync on, other devices will match it at their next sync.' : ''
+      if (!window.confirm(
+        `Replace this workspace (${count(state)}) with the backup (${count(imported.state)})?\n\n`
+        + `Anchor will first download a copy of your current workspace.${syncNote}`,
+      )) {
+        return undefined
+      }
+      exportWorkspace()
+    }
+    const nextState = mode === 'merge' ? mergeWorkspaceState(state, imported.state) : replaceWorkspaceState(state, imported.state)
     const importedPreferences = mode === 'merge'
       ? mergeWorkspacePreferences(
         buildWorkspacePreferences(
@@ -7827,7 +7844,7 @@ interface SettingsViewProps {
   onRemovePin: () => void
   onLockNow: () => void
   onExportWorkspace: () => void
-  onImportWorkspace: (file: File, mode: ImportMode) => Promise<string>
+  onImportWorkspace: (file: File, mode: ImportMode) => Promise<string | undefined>
   updateInfo?: AppUpdateInfo
   checkingUpdates: boolean
   onCheckUpdates: () => void
@@ -7984,6 +8001,7 @@ function SettingsView({
 
     try {
       const message = await onImportWorkspace(pendingImport, mode)
+      if (message === undefined) return
       setDataMessage(message)
       setPendingImport(undefined)
       if (importInputRef.current) {
