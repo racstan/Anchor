@@ -1,3 +1,4 @@
+import { isThemeChoice, type ThemeChoice } from './theme'
 import { mergeAnchorStates, normalizeAnchorState, normalizeDeletions, recordDeletions } from './anchors'
 import type { Anchor, AnchorAttachment, AnchorState, ChatMessage, Decision, EvidenceSource, JournalEntry, Note, Project } from './anchors'
 import { normalizeNotificationSettings } from './notifications'
@@ -22,7 +23,7 @@ export interface WorkspaceAISettings {
 // Dropbox/WebDAV credentials and device PIN remain device-only.
 export interface WorkspacePreferences {
   updatedAt?: string
-  theme?: 'light' | 'dusk' | 'dark'
+  theme?: ThemeChoice
   sidebarCollapsed?: boolean
   ai?: WorkspaceAISettings
   notifications?: NotificationSettings
@@ -236,7 +237,7 @@ function readWorkspacePreferencesValue(
   if (value.updatedAt !== undefined && isString(value.updatedAt)) {
     preferences.updatedAt = value.updatedAt
   }
-  if (value.theme === 'light' || value.theme === 'dusk' || value.theme === 'dark') {
+  if (isThemeChoice(value.theme)) {
     preferences.theme = value.theme
   }
   if (typeof value.sidebarCollapsed === 'boolean') {

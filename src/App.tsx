@@ -37,8 +37,6 @@ import {
   Menu,
   MessageCircle,
   Minus,
-  Moon,
-  MoonStar,
   MoreHorizontal,
   Music2,
   NotebookPen,
@@ -62,7 +60,6 @@ import {
   Sparkles,
   SlidersHorizontal,
   SquarePen,
-  Sun,
   Sunrise,
   Trash2,
   Upload,
@@ -155,7 +152,10 @@ import type { Snapshot, SnapshotSettings, SnapshotState } from './lib/snapshot'
 import { clearSnapshotMedia } from './lib/snapshot-media'
 import { PlanCard, PlanProvider, PlusBadge } from './PlanUI'
 import { usePlan, usePlanController } from './planState'
-import { effectiveTheme } from './lib/plan'
+import { readStoredThemeChoice, resolveTheme, THEME_STORAGE_KEY, type ResolvedTheme, type ThemeChoice } from './lib/theme'
+import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle'
+import { useSystemDark } from './useSystemDark'
+import { useStoredBoolean } from './useStoredBoolean'
 import { mergeVibeState, readAppMode, readVibeState, writeAppMode, writeVibeState } from './lib/vibe'
 import type { AppMode, VibeState } from './lib/vibe'
 import { hashPin, isValidPin, readSecuritySettings, verifyPin, writeSecuritySettings } from './lib/security'
@@ -254,7 +254,7 @@ interface AnchorAgentContext {
 }
 
 type ProjectFormData = Pick<Project, 'name' | 'description' | 'color'>
-type Theme = 'light' | 'dusk' | 'dark'
+type Theme = ResolvedTheme
 type ImportMode = 'replace' | 'merge'
 
 interface AppRoute {
@@ -347,16 +347,6 @@ function themeClassNames(theme: Theme): string {
   return theme === 'dusk' ? 'theme-dusk theme-dark' : 'theme-dark'
 }
 
-function nextTheme(theme: Theme, plus: boolean): Theme {
-  if (theme === 'light') return plus ? 'dusk' : 'dark'
-  if (theme === 'dusk') return 'dark'
-  return 'light'
-}
-
-function themeLabel(theme: Theme, plus: boolean): string {
-  return nextTheme(theme, plus) === 'dusk' ? 'Dusk' : nextTheme(theme, plus) === 'dark' ? 'Dark' : 'Light'
-}
-
 function viewLabel(view: View): string {
   if (view === 'home') return 'Today'
   if (view === 'dashboard') return 'Wisdom & philosophy'
@@ -418,7 +408,6 @@ interface DecisionDraft {
   chatInput: string
 }
 
-const THEME_STORAGE_KEY = 'anchor-theme-v1'
 const SIDEBAR_STORAGE_KEY = 'anchor-sidebar-collapsed-v1'
 const WORKSPACE_PREFERENCES_UPDATED_AT_KEY = 'anchor-workspace-preferences-updated-at-v1'
 const NOTIFICATIONS_STORAGE_KEY = 'anchor-read-notifications-v1'
@@ -628,7 +617,7 @@ function describeSyncPhase(phase: SyncPhase): string {
 
 function buildWorkspacePreferences(
   settings: AISettings,
-  theme: Theme,
+  theme: ThemeChoice,
   sidebarCollapsed: boolean,
   notificationSettings: NotificationSettings,
   updatedAt?: string,
@@ -646,24 +635,6 @@ function buildWorkspacePreferences(
       apiKey: settings.apiKey,
     },
   }
-}
-
-function readStoredTheme(): Theme {
-  if (typeof window === 'undefined') {
-    return 'light'
-  }
-
-  try {
-    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-
-    if (storedTheme === 'light' || storedTheme === 'dusk' || storedTheme === 'dark') {
-      return storedTheme
-    }
-  } catch {
-    return 'light'
-  }
-
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 function isToday(value: string | undefined): boolean {
@@ -1102,9 +1073,12 @@ function AnchorApp() {
     readStoredBoolean(SIDEBAR_STORAGE_KEY, false),
   )
   const plusActive = plan.plus
-  const [theme, setTheme] = useState<Theme>(() => readStoredTheme())
-  // Dusk is part of Plus; without it a device on Dusk shows Dark (the saved choice is kept).
-  const shownTheme = effectiveTheme(theme, plan.plus)
+  const [theme, setTheme] = useState<ThemeChoice>(() =>
+    readStoredThemeChoice(typeof window === 'undefined' ? undefined : window.localStorage),
+  )
+  const systemDark = useSystemDark()
+  // System follows the OS live. Dusk is part of Plus; without it a device on Dusk shows Dark (the saved choice is kept).
+  const shownTheme = resolveTheme(theme, systemDark, plan.plus)
   const [workspacePreferencesUpdatedAt, setWorkspacePreferencesUpdatedAt] = useState<string | undefined>(() =>
     readStoredTimestamp(WORKSPACE_PREFERENCES_UPDATED_AT_KEY),
   )
@@ -1273,13 +1247,13 @@ function AnchorApp() {
     }
   }
 
-  const changeTheme = (nextTheme: Theme | ((currentTheme: Theme) => Theme)) => {
+  const changeTheme = (nextTheme: ThemeChoice) => {
     touchWorkspacePreferences()
     setTheme(nextTheme)
   }
 
   // Dusk needs Plus: a locked choice explains instead of switching.
-  const chooseTheme = (nextChoice: Theme) => {
+  const chooseTheme = (nextChoice: ThemeChoice) => {
     if (nextChoice === 'dusk') plan.gate('dusk', () => changeTheme('dusk'))
     else changeTheme(nextChoice)
   }
@@ -1847,7 +1821,8 @@ function AnchorApp() {
     document.documentElement.dataset.theme = shownTheme
     document.documentElement.style.colorScheme = shownTheme === 'light' ? 'light' : 'dark'
     document.body.dataset.theme = shownTheme
-    const themeColor = shownTheme === 'dark' ? '#090b11' : shownTheme === 'dusk' ? '#15131c' : '#f6f7fb'
+    // The browser and phone status bar take the page's own canvas token.
+    const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColor))
 
     try {
@@ -2159,6 +2134,14 @@ function AnchorApp() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (appModeRef.current !== 'full') {
+        return
+      }
+
+      // Ctrl/Cmd+B shows or hides the sidebar (the drawer on phones).
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        if (window.matchMedia?.('(max-width: 700px)').matches) setMobileMenuOpen((open) => !open)
+        else changeSidebarCollapsed((collapsed) => !collapsed)
         return
       }
 
@@ -2890,10 +2873,9 @@ function AnchorApp() {
         onStateChange={setVibe}
         profileName={profile.name}
         rootClassName={`${themeClassNames(shownTheme)} ${isNativeApp() && getAppPlatform() === 'android' ? 'native-android' : ''}`}
-        theme={shownTheme}
-        nextThemeLabel={themeLabel(shownTheme, plan.plus)}
-        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
-        onThemeChange={chooseTheme}
+        themeChoice={theme}
+        onThemeChoose={chooseTheme}
+        plusLocked={!plan.plus}
         onSwitchMode={() => switchMode('full')}
         syncEnabled={syncOn}
         syncProvider={syncSettings.provider}
@@ -2948,9 +2930,9 @@ function AnchorApp() {
         onSettingsChange={setSnapshotSettings}
         profileName={profile.name}
         rootClassName={rootClassName}
-        theme={shownTheme}
-        nextThemeLabel={themeLabel(shownTheme, plan.plus)}
-        onCycleTheme={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
+        themeChoice={theme}
+        onThemeChoose={chooseTheme}
+        plusLocked={!plan.plus}
         onSwitchMode={switchMode}
         hasPin={Boolean(security.pinHash)}
         onLockNow={() => setIsLocked(true)}
@@ -3113,7 +3095,7 @@ function AnchorApp() {
         availableModels={availableModels}
         modelsLoading={modelsLoading}
         modelsError={modelsError}
-        theme={shownTheme}
+        theme={theme}
         onThemeChange={chooseTheme}
         onSettingsChange={updateAISettings}
         onNotificationsChange={updateNotificationSettings}
@@ -3218,7 +3200,7 @@ function AnchorApp() {
             type="button"
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!sidebarCollapsed}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
             onClick={() => changeSidebarCollapsed((collapsed) => !collapsed)}
           >
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -3517,15 +3499,7 @@ function AnchorApp() {
             >
               <AudioLines size={18} />
             </button>
-            <button
-              className={`icon-button theme-toggle theme-toggle-${shownTheme}`}
-              type="button"
-              aria-label={`Switch to ${themeLabel(shownTheme, plan.plus)} theme`}
-              title={`Switch to ${themeLabel(shownTheme, plan.plus)} theme`}
-              onClick={() => changeTheme((currentTheme) => nextTheme(effectiveTheme(currentTheme, plan.plus), plan.plus))}
-            >
-              {shownTheme === 'dark' ? <Sun size={18} /> : shownTheme === 'dusk' ? <Moon size={18} /> : <MoonStar size={18} />}
-            </button>
+            <ThemeToggle choice={theme} onChoose={chooseTheme} plusLocked={!plan.plus} />
             <button className="top-avatar" type="button" aria-label="Open account settings" onClick={openSettings}>
               {profileInitial(profile.name)}
             </button>
@@ -6340,7 +6314,7 @@ function WalkthroughView({
   const [error, setError] = useState<string>()
   const [matchedCount, setMatchedCount] = useState<number>()
   const [toolCalls, setToolCalls] = useState<string[]>([])
-  const [aiCollapsed, setAICollapsed] = useState(false)
+  const [aiCollapsed, setAICollapsed] = useStoredBoolean('anchor-walkthrough-ai-collapsed-v1', false)
   const requestControllerRef = useRef<AbortController | undefined>(undefined)
   const connectionReady = isAIReady(settings)
   const workspaceTools = useMemo(
@@ -6816,8 +6790,8 @@ function DecisionView({
   const updateDecisionDraft = (changes: Partial<DecisionDraft>) => {
     setDecisionDraft((current) => ({ ...current, ...changes }))
   }
-  const [briefCollapsed, setBriefCollapsed] = useState(false)
-  const [historyCollapsed, setHistoryCollapsed] = useState(true)
+  const [briefCollapsed, setBriefCollapsed] = useStoredBoolean('anchor-decision-brief-collapsed-v1', false)
+  const [historyCollapsed, setHistoryCollapsed] = useStoredBoolean('anchor-decision-history-collapsed-v1', true)
   const [copiedMessageId, setCopiedMessageId] = useState<string>()
   const [isThinking, setIsThinking] = useState(false)
   const [toolCalls, setToolCalls] = useState<string[]>([])
@@ -7589,7 +7563,7 @@ interface NotesViewProps {
 }
 
 function NotesView({ notes, settings, onOpenSettings, onSaveNote, onDeleteNote }: NotesViewProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useStoredBoolean('anchor-notes-sidebar-collapsed-v1', false)
   const [activeNoteId, setActiveNoteId] = useState<string | undefined>(() => {
     const latestDraft = listDrafts<NoteDraft>('note')[0]
 
@@ -7831,8 +7805,8 @@ interface SettingsViewProps {
   availableModels: AIModel[]
   modelsLoading: boolean
   modelsError?: string
-  theme: Theme
-  onThemeChange: (theme: Theme) => void
+  theme: ThemeChoice
+  onThemeChange: (theme: ThemeChoice) => void
   onSettingsChange: (changes: Partial<AISettings>) => void
   onNotificationsChange: (changes: Partial<NotificationSettings>) => void
   onEnableNotifications: () => Promise<void>
@@ -8124,18 +8098,8 @@ function SettingsView({
               <h2>Appearance</h2>
             </div>
           </div>
-          <p className="settings-card-copy">Choose a clear day, a violet dusk, or a proper dark harbor night.</p>
-          <div className="theme-choice" role="group" aria-label="Choose appearance">
-            <button className={theme === 'light' ? 'selected' : ''} type="button" onClick={() => onThemeChange('light')}>
-              <Sun size={15} /> Light
-            </button>
-            <button className={theme === 'dusk' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dusk')}>
-              <MoonStar size={15} /> Dusk <PlusBadge show={!plan.plus} />
-            </button>
-            <button className={theme === 'dark' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dark')}>
-              <Moon size={15} /> Dark
-            </button>
-          </div>
+          <p className="settings-card-copy">Follow your system, or choose a clear day, a proper harbour night, or a violet dusk.</p>
+          <ThemeChoiceGroup choice={theme} onChoose={onThemeChange} plusLocked={!plan.plus} />
         </section>
 
         <section className="settings-card security-card">

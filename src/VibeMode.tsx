@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, RefObject, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import {
   Anchor as AnchorIcon,
+  PanelLeftClose,
+  PanelLeftOpen,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -14,13 +16,10 @@ import {
   Download,
   GripVertical,
   KeyRound,
-  Moon,
-  MoonStar,
   Plus,
   RefreshCw,
   Search,
   SearchX,
-  Sun,
   Trash2,
   Upload,
   LayoutDashboard,
@@ -49,19 +48,20 @@ import { createId } from './lib/anchors'
 import { isValidPin } from './lib/security'
 import { PlanCard, PlusBadge } from './PlanUI'
 import { usePlan } from './planState'
+import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle'
+import { useStoredBoolean } from './useStoredBoolean'
+import type { ThemeChoice } from './lib/theme'
 import './VibeMode.css'
 
-type Theme = 'light' | 'dusk' | 'dark'
 
 export interface VibeModeProps {
   state: VibeState
   onStateChange: (update: (current: VibeState) => VibeState) => void
   profileName: string
   rootClassName: string
-  theme: Theme
-  nextThemeLabel: string
-  onCycleTheme: () => void
-  onThemeChange: (theme: Theme) => void
+  themeChoice: ThemeChoice
+  onThemeChoose: (choice: ThemeChoice) => void
+  plusLocked: boolean
   onSwitchMode: () => void
   syncEnabled: boolean
   syncProvider: string
@@ -479,13 +479,13 @@ function VibeSearchPalette({ results, query, hasLists, onSelect }: VibeSearchPal
 
 type VibeSettingsProps = Pick<
   VibeModeProps,
-  | 'state' | 'onStateChange' | 'profileName' | 'theme' | 'onThemeChange' | 'syncEnabled' | 'syncProvider' | 'syncBusy'
+  | 'state' | 'onStateChange' | 'profileName' | 'themeChoice' | 'onThemeChoose' | 'plusLocked' | 'syncEnabled' | 'syncProvider' | 'syncBusy'
   | 'syncStatus' | 'syncMessage' | 'syncedAtLabel' | 'onSync' | 'syncConnected' | 'onToggleSync' | 'onConnectDropbox' | 'onOpenFullSettings' | 'hasPin' | 'onSaveProfileName'
   | 'onSavePin' | 'onRemovePin' | 'onLockNow'
 > & { onBack: () => void; onNotify: (message: string) => void }
 
 function VibeSettings({
-  state, onStateChange, profileName, theme, onThemeChange, syncEnabled, syncProvider, syncBusy, syncStatus, syncMessage,
+  state, onStateChange, profileName, themeChoice, onThemeChoose, plusLocked, syncEnabled, syncProvider, syncBusy, syncStatus, syncMessage,
   syncedAtLabel, onSync, syncConnected, onToggleSync, onConnectDropbox, onOpenFullSettings, hasPin, onSaveProfileName, onSavePin, onRemovePin, onLockNow, onBack, onNotify,
 }: VibeSettingsProps) {
   const plan = usePlan()
@@ -606,17 +606,7 @@ function VibeSettings({
 
       <section className="settings-card">
         <h2>Theme</h2>
-        <div className="theme-choice" role="group" aria-label="Choose appearance">
-          <button className={theme === 'light' ? 'selected' : ''} type="button" onClick={() => onThemeChange('light')}>
-            <Sun size={15} /> Light
-          </button>
-          <button className={theme === 'dusk' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dusk')}>
-            <MoonStar size={15} /> Dusk <PlusBadge show={!plan.plus} />
-          </button>
-          <button className={theme === 'dark' ? 'selected' : ''} type="button" onClick={() => onThemeChange('dark')}>
-            <Moon size={15} /> Dark
-          </button>
-        </div>
+        <ThemeChoiceGroup choice={themeChoice} onChoose={onThemeChoose} plusLocked={plusLocked} />
       </section>
 
       <section className="settings-card">
@@ -753,8 +743,10 @@ interface UndoToast {
 }
 
 export default function VibeMode(props: VibeModeProps) {
-  const { state, onStateChange, profileName, rootClassName, theme, nextThemeLabel, onCycleTheme, onSwitchMode } = props
+  const { state, onStateChange, profileName, rootClassName, onSwitchMode } = props
   const [view, setView] = useState<'lists' | 'settings'>('lists')
+  // The Lists rail can be hidden (button or Ctrl/Cmd+B); the choice is remembered.
+  const [listsCollapsed, setListsCollapsed] = useStoredBoolean('anchor-vibe-lists-collapsed-v1', false)
   // "I have a key" in the Plus explainer brings the Plan card into view.
   const { keyRequest } = usePlan()
   const seenKeyRequest = useRef(keyRequest)
@@ -816,6 +808,11 @@ export default function VibeMode(props: VibeModeProps) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        setListsCollapsed((collapsed) => !collapsed)
+        return
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen(true)
@@ -832,7 +829,7 @@ export default function VibeMode(props: VibeModeProps) {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('pointerdown', handlePointerDown)
     }
-  }, [])
+  }, [setListsCollapsed])
 
   const openList = (listId: string) => {
     setActiveListId(listId)
@@ -905,7 +902,6 @@ export default function VibeMode(props: VibeModeProps) {
   }
 
   const allExpanded = items.length > 0 && items.every((item) => expanded.has(item.id))
-  const themeIcon = theme === 'dark' ? <Sun size={18} /> : theme === 'dusk' ? <Moon size={18} /> : <MoonStar size={18} />
   const notice = localNotice ?? props.notice
 
   return (
@@ -960,15 +956,7 @@ export default function VibeMode(props: VibeModeProps) {
           <button className="icon-button" type="button" aria-label="Switch to Full mode" title="Switch to Full mode" onClick={onSwitchMode}>
             <LayoutDashboard size={18} />
           </button>
-          <button
-            className={`icon-button theme-toggle theme-toggle-${theme}`}
-            type="button"
-            aria-label={`Switch to ${nextThemeLabel} theme`}
-            title={`Switch to ${nextThemeLabel} theme`}
-            onClick={onCycleTheme}
-          >
-            {themeIcon}
-          </button>
+          <ThemeToggle choice={props.themeChoice} onChoose={props.onThemeChoose} plusLocked={props.plusLocked} />
           <button className="top-avatar" type="button" aria-label="Open Vibe settings" onClick={() => setView('settings')}>
             {profileInitial(profileName)}
           </button>
@@ -981,8 +969,9 @@ export default function VibeMode(props: VibeModeProps) {
             state={state}
             onStateChange={onStateChange}
             profileName={profileName}
-            theme={theme}
-            onThemeChange={props.onThemeChange}
+            themeChoice={props.themeChoice}
+            onThemeChoose={props.onThemeChoose}
+            plusLocked={props.plusLocked}
             syncEnabled={props.syncEnabled}
             syncProvider={props.syncProvider}
             syncBusy={props.syncBusy}
@@ -1030,8 +1019,8 @@ export default function VibeMode(props: VibeModeProps) {
           )}
         </main>
       ) : (
-        <main className="vibe-body">
-          <nav className="vibe-lists" aria-label="Lists">
+        <main className={`vibe-body ${listsCollapsed ? 'lists-collapsed' : ''}`}>
+          <nav className="vibe-lists" id="vibe-lists" aria-label="Lists" hidden={listsCollapsed}>
             <form
               className="vibe-add-list"
               onSubmit={(event) => {
@@ -1068,6 +1057,17 @@ export default function VibeMode(props: VibeModeProps) {
 
           <section className="vibe-panel" aria-label={activeList.title}>
             <div className="vibe-panel-head">
+              <button
+                className="vibe-icon-button vibe-rail-toggle"
+                type="button"
+                aria-controls="vibe-lists"
+                aria-expanded={!listsCollapsed}
+                aria-label={listsCollapsed ? 'Show Lists' : 'Hide Lists'}
+                title={listsCollapsed ? 'Show Lists (Ctrl+B)' : 'Hide Lists (Ctrl+B)'}
+                onClick={() => setListsCollapsed((collapsed) => !collapsed)}
+              >
+                {listsCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              </button>
               <InlineEdit
                 value={activeList.title}
                 onSave={(title) => onStateChange((current) => renameVibeList(current, activeList.id, title))}

@@ -13,15 +13,12 @@ import {
   ListTodo,
   Lock,
   Mic,
-  Moon,
-  MoonStar,
   Pin,
   PinOff,
   Search,
   ShieldCheck,
   Sparkles,
   Square,
-  Sun,
   Trash2,
   Type,
   Upload,
@@ -70,9 +67,10 @@ import type {
 import { readSnapshotMedia, removeSnapshotMedia, saveSnapshotMedia } from './lib/snapshot-media'
 import { buildSnapshotArchive, readSnapshotArchive } from './lib/snapshot-archive'
 import { createId } from './lib/anchors'
+import { ThemeToggle } from './ThemeToggle'
+import type { ThemeChoice } from './lib/theme'
 import './SnapshotMode.css'
 
-type Theme = 'light' | 'dusk' | 'dark'
 type StateUpdate = (update: (current: SnapshotState) => SnapshotState) => void
 
 export type SnapshotReviewDraft = Pick<SnapshotReview, 'insight' | 'pattern' | 'nextAction'>
@@ -1599,9 +1597,9 @@ export interface SnapshotModeProps {
   onSettingsChange: (settings: SnapshotSettings) => void
   profileName: string
   rootClassName: string
-  theme: Theme
-  nextThemeLabel: string
-  onCycleTheme: () => void
+  themeChoice: ThemeChoice
+  onThemeChoose: (choice: ThemeChoice) => void
+  plusLocked: boolean
   onSwitchMode: (mode: 'full' | 'vibe') => void
   hasPin: boolean
   onLockNow: () => void
@@ -1622,7 +1620,7 @@ type SnapshotView =
   | { name: 'detail'; id: string; from: 'list' | 'review' | 'capture'; focusReview?: boolean }
 
 export default function SnapshotMode(props: SnapshotModeProps) {
-  const { state, onStateChange, theme } = props
+  const { state, onStateChange } = props
   const [view, setView] = useState<SnapshotView>({ name: 'capture' })
   const [localNotice, setLocalNotice] = useState<string>()
   const unreviewedCount = useMemo(() => state.snapshots.filter((snapshot) => !snapshot.review).length, [state])
@@ -1651,7 +1649,6 @@ export default function SnapshotMode(props: SnapshotModeProps) {
   }, [view])
 
   const tab = view.name === 'detail' ? view.from : view.name === 'deck' ? 'capture' : view.name
-  const themeIcon = theme === 'dark' ? <Sun size={18} /> : theme === 'dusk' ? <Moon size={18} /> : <MoonStar size={18} />
   const notice = localNotice ?? props.notice
   const recent = useMemo(() => sortSnapshots(state.snapshots).filter((snapshot) => !snapshot.pinned).slice(0, 3), [state])
 
@@ -1755,15 +1752,7 @@ export default function SnapshotMode(props: SnapshotModeProps) {
           <button className="icon-button snap-hide-small" type="button" aria-label="Switch to Vibe mode" title="Switch to Vibe mode" onClick={() => props.onSwitchMode('vibe')}>
             <ListTodo size={18} />
           </button>
-          <button
-            className={`icon-button theme-toggle theme-toggle-${theme} snap-hide-small`}
-            type="button"
-            aria-label={`Switch to ${props.nextThemeLabel} theme`}
-            title={`Switch to ${props.nextThemeLabel} theme`}
-            onClick={props.onCycleTheme}
-          >
-            {themeIcon}
-          </button>
+          <ThemeToggle choice={props.themeChoice} onChoose={props.onThemeChoose} plusLocked={props.plusLocked} />
           <button className="top-avatar" type="button" aria-label="Open Snapshot settings" onClick={() => setView({ name: 'settings' })}>
             {profileInitial(props.profileName)}
           </button>
