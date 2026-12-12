@@ -159,6 +159,9 @@ jobs:
           } > src-tauri/gen/android/keystore.properties
           node scripts/prepare-android-signing.mjs
 
+      - name: Add Snapshot microphone permission and capture shortcut
+        run: node scripts/prepare-android-snapshot.mjs
+
       - name: Build Android release APK & AAB
         run: npm run tauri android build -- --ci --apk true --aab true
 

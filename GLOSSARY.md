@@ -34,6 +34,10 @@ _Avoid_: Comment, update, second review
 A Snapshot the person never wants to lose. It is shown first and cannot be deleted until it is unpinned.
 _Avoid_: Favourite, starred, high importance
 
+**Capture screen**:
+The screen the home-screen shortcut opens. It records a Snapshot without the PIN and never shows past Snapshots.
+_Avoid_: Quick mode, lock-screen mode
+
 **Journal entry**:
 Deliberate writing done afterwards, in Full mode's Journal. A Journal entry can be written about a Snapshot, but it is never a Snapshot itself.
 _Avoid_: Snapshot, note
