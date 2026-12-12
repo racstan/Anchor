@@ -14,7 +14,7 @@ describe('workspace backups', () => {
     const parsed = parseWorkspaceExport(raw)
 
     expect(parsed.profile).toEqual({ name: 'Maya' })
-    expect(parsed.state).toEqual(initialState)
+    expect(parsed.state).toEqual({ ...initialState, deleted: {} })
   })
 
   it('accepts legacy state-only backups', () => {

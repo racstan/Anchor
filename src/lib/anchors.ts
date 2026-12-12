@@ -98,6 +98,78 @@ export interface AnchorState {
   decisions: Decision[]
   notes: Note[]
   journals: JournalEntry[]
+  // Record id -> ISO time it was deleted. Kept so a delete on one device (or a
+  // backup Replace) is not undone by another copy at the next sync or merge. A
+  // record edited after its deletion time comes back.
+  deleted?: DeletionRecords
+}
+
+export type DeletionRecords = Record<string, string>
+
+type TimedRecord = { id: string; createdAt?: string; updatedAt?: string }
+
+function recordTime(value?: string): number {
+  const time = Date.parse(value ?? '')
+  return Number.isFinite(time) ? time : 0
+}
+
+function lastChanged(record: TimedRecord): number {
+  return recordTime(record.updatedAt || record.createdAt)
+}
+
+export function normalizeDeletions(value: unknown): DeletionRecords {
+  const deleted: DeletionRecords = {}
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return deleted
+  for (const [id, at] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof at === 'string' && Number.isFinite(Date.parse(at))) deleted[id] = at
+  }
+  return deleted
+}
+
+/** Adds deletion records for ids, keeping the later time when one exists. */
+export function recordDeletions(
+  deleted: DeletionRecords | undefined,
+  ids: Iterable<string>,
+  at: string = new Date().toISOString(),
+): DeletionRecords {
+  const next = { ...deleted }
+  for (const id of ids) {
+    if (!(id in next) || recordTime(at) > recordTime(next[id])) next[id] = at
+  }
+  return next
+}
+
+function withoutDeleted<T extends TimedRecord>(records: T[], deleted: DeletionRecords): T[] {
+  return records.filter((record) => !(record.id in deleted) || lastChanged(record) > recordTime(deleted[record.id]))
+}
+
+function mergeRecordsByTime<T extends TimedRecord>(current: T[], incoming: T[]): T[] {
+  const merged = new Map(current.map((record) => [record.id, record]))
+  for (const record of incoming) {
+    const existing = merged.get(record.id)
+    if (!existing || lastChanged(record) >= lastChanged(existing)) merged.set(record.id, record)
+  }
+  return Array.from(merged.values())
+}
+
+/**
+ * The one merge for two copies of a workspace (cloud sync and backup merge):
+ * per record the newer edit wins (ties go to incoming), deletion records are
+ * combined, and a record deleted after its last edit stays deleted.
+ */
+export function mergeAnchorStates(current: AnchorState, incoming: AnchorState): AnchorState {
+  const deleted = { ...current.deleted }
+  for (const [id, at] of Object.entries(incoming.deleted ?? {})) {
+    if (!(id in deleted) || recordTime(at) > recordTime(deleted[id])) deleted[id] = at
+  }
+  return normalizeAnchorState({
+    anchors: mergeRecordsByTime(current.anchors, incoming.anchors),
+    projects: mergeRecordsByTime(current.projects, incoming.projects),
+    decisions: mergeRecordsByTime(current.decisions, incoming.decisions),
+    notes: mergeRecordsByTime(current.notes, incoming.notes),
+    journals: mergeRecordsByTime(current.journals ?? [], incoming.journals ?? []),
+    deleted,
+  })
 }
 
 const daysAgo = (days: number): string =>
@@ -647,21 +719,23 @@ function normalizeSerials<T extends SerialRecord>(records: T[]): T[] {
 }
 
 export function normalizeAnchorState(state: AnchorState): AnchorState {
-  const projects = normalizeSerials(state.projects).map((project) => ({
+  const deleted = normalizeDeletions(state.deleted)
+  const projects = normalizeSerials(withoutDeleted(state.projects, deleted)).map((project) => ({
     ...project,
     updatedAt: project.updatedAt || project.createdAt,
   }))
-  const decisions = normalizeSerials(state.decisions).map((decision) => ({
+  const decisions = normalizeSerials(withoutDeleted(state.decisions, deleted)).map((decision) => ({
     ...decision,
     messages: normalizeSerials(decision.messages),
   }))
 
   return {
     projects,
-    anchors: normalizeSerials(state.anchors),
+    anchors: normalizeSerials(withoutDeleted(state.anchors, deleted)),
     decisions,
-    notes: normalizeSerials(state.notes),
-    journals: normalizeSerials(state.journals ?? []),
+    notes: normalizeSerials(withoutDeleted(state.notes, deleted)),
+    journals: normalizeSerials(withoutDeleted(state.journals ?? [], deleted)),
+    deleted,
   }
 }
 
@@ -693,6 +767,7 @@ export function readAnchorState(): AnchorState {
       decisions: Array.isArray(parsedState.decisions) ? parsedState.decisions : [],
       notes: Array.isArray(parsedState.notes) ? parsedState.notes : [],
       journals: Array.isArray(parsedState.journals) ? parsedState.journals : [],
+      deleted: parsedState.deleted,
     })
 
     if (window.localStorage.getItem(PATHS_SEED_STORAGE_KEY) === 'true') {
