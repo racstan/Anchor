@@ -11,6 +11,8 @@ npm install
 npm run dev
 ```
 
+`npm run tauri:android:build` builds for arm64 phones only, which keeps the local build small. Test it on a real phone: the usual x86_64 emulator cannot run an arm64-only build. `npm run tauri:android:dev` builds only for the connected device. Release builds in CI still produce a universal APK and AAB.
+
 Validation and production build:
 
 ```bash
