@@ -155,6 +155,7 @@ import { usePlan, usePlanController } from './planState'
 import { readStoredThemeChoice, resolveTheme, THEME_STORAGE_KEY, type ResolvedTheme, type ThemeChoice } from './lib/theme'
 import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle'
 import { useSystemDark } from './useSystemDark'
+import { useStoredBoolean } from './useStoredBoolean'
 import { mergeVibeState, readAppMode, readVibeState, writeAppMode, writeVibeState } from './lib/vibe'
 import type { AppMode, VibeState } from './lib/vibe'
 import { hashPin, isValidPin, readSecuritySettings, verifyPin, writeSecuritySettings } from './lib/security'
@@ -2136,6 +2137,14 @@ function AnchorApp() {
         return
       }
 
+      // Ctrl/Cmd+B shows or hides the sidebar (the drawer on phones).
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        if (window.matchMedia?.('(max-width: 700px)').matches) setMobileMenuOpen((open) => !open)
+        else changeSidebarCollapsed((collapsed) => !collapsed)
+        return
+      }
+
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         navigate('all')
@@ -3191,7 +3200,7 @@ function AnchorApp() {
             type="button"
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!sidebarCollapsed}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
             onClick={() => changeSidebarCollapsed((collapsed) => !collapsed)}
           >
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -6305,7 +6314,7 @@ function WalkthroughView({
   const [error, setError] = useState<string>()
   const [matchedCount, setMatchedCount] = useState<number>()
   const [toolCalls, setToolCalls] = useState<string[]>([])
-  const [aiCollapsed, setAICollapsed] = useState(false)
+  const [aiCollapsed, setAICollapsed] = useStoredBoolean('anchor-walkthrough-ai-collapsed-v1', false)
   const requestControllerRef = useRef<AbortController | undefined>(undefined)
   const connectionReady = isAIReady(settings)
   const workspaceTools = useMemo(
@@ -6781,8 +6790,8 @@ function DecisionView({
   const updateDecisionDraft = (changes: Partial<DecisionDraft>) => {
     setDecisionDraft((current) => ({ ...current, ...changes }))
   }
-  const [briefCollapsed, setBriefCollapsed] = useState(false)
-  const [historyCollapsed, setHistoryCollapsed] = useState(true)
+  const [briefCollapsed, setBriefCollapsed] = useStoredBoolean('anchor-decision-brief-collapsed-v1', false)
+  const [historyCollapsed, setHistoryCollapsed] = useStoredBoolean('anchor-decision-history-collapsed-v1', true)
   const [copiedMessageId, setCopiedMessageId] = useState<string>()
   const [isThinking, setIsThinking] = useState(false)
   const [toolCalls, setToolCalls] = useState<string[]>([])
@@ -7554,7 +7563,7 @@ interface NotesViewProps {
 }
 
 function NotesView({ notes, settings, onOpenSettings, onSaveNote, onDeleteNote }: NotesViewProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useStoredBoolean('anchor-notes-sidebar-collapsed-v1', false)
   const [activeNoteId, setActiveNoteId] = useState<string | undefined>(() => {
     const latestDraft = listDrafts<NoteDraft>('note')[0]
 

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, RefObject, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import {
   Anchor as AnchorIcon,
+  PanelLeftClose,
+  PanelLeftOpen,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -47,6 +49,7 @@ import { isValidPin } from './lib/security'
 import { PlanCard, PlusBadge } from './PlanUI'
 import { usePlan } from './planState'
 import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle'
+import { useStoredBoolean } from './useStoredBoolean'
 import type { ThemeChoice } from './lib/theme'
 import './VibeMode.css'
 
@@ -742,6 +745,8 @@ interface UndoToast {
 export default function VibeMode(props: VibeModeProps) {
   const { state, onStateChange, profileName, rootClassName, onSwitchMode } = props
   const [view, setView] = useState<'lists' | 'settings'>('lists')
+  // The Lists rail can be hidden (button or Ctrl/Cmd+B); the choice is remembered.
+  const [listsCollapsed, setListsCollapsed] = useStoredBoolean('anchor-vibe-lists-collapsed-v1', false)
   // "I have a key" in the Plus explainer brings the Plan card into view.
   const { keyRequest } = usePlan()
   const seenKeyRequest = useRef(keyRequest)
@@ -803,6 +808,11 @@ export default function VibeMode(props: VibeModeProps) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        setListsCollapsed((collapsed) => !collapsed)
+        return
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen(true)
@@ -819,7 +829,7 @@ export default function VibeMode(props: VibeModeProps) {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('pointerdown', handlePointerDown)
     }
-  }, [])
+  }, [setListsCollapsed])
 
   const openList = (listId: string) => {
     setActiveListId(listId)
@@ -1009,8 +1019,8 @@ export default function VibeMode(props: VibeModeProps) {
           )}
         </main>
       ) : (
-        <main className="vibe-body">
-          <nav className="vibe-lists" aria-label="Lists">
+        <main className={`vibe-body ${listsCollapsed ? 'lists-collapsed' : ''}`}>
+          <nav className="vibe-lists" id="vibe-lists" aria-label="Lists" hidden={listsCollapsed}>
             <form
               className="vibe-add-list"
               onSubmit={(event) => {
@@ -1047,6 +1057,17 @@ export default function VibeMode(props: VibeModeProps) {
 
           <section className="vibe-panel" aria-label={activeList.title}>
             <div className="vibe-panel-head">
+              <button
+                className="vibe-icon-button vibe-rail-toggle"
+                type="button"
+                aria-controls="vibe-lists"
+                aria-expanded={!listsCollapsed}
+                aria-label={listsCollapsed ? 'Show Lists' : 'Hide Lists'}
+                title={listsCollapsed ? 'Show Lists (Ctrl+B)' : 'Hide Lists (Ctrl+B)'}
+                onClick={() => setListsCollapsed((collapsed) => !collapsed)}
+              >
+                {listsCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              </button>
               <InlineEdit
                 value={activeList.title}
                 onSave={(title) => onStateChange((current) => renameVibeList(current, activeList.id, title))}
