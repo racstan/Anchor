@@ -10,6 +10,7 @@ import {
   getUnreviewedSnapshots,
   importSnapshotState,
   initialSnapshotState,
+  isDeckCardEmpty,
   isSnapshotCaptureUrl,
   localDateKey,
   mergeSnapshotState,
@@ -165,5 +166,24 @@ describe('capture entry point', () => {
     expect(isSnapshotCaptureUrl('https://anchorsapp.pages.dev/snapshot/capture/')).toBe(true)
     expect(isSnapshotCaptureUrl('anchor://dropbox/callback?code=1')).toBe(false)
     expect(isSnapshotCaptureUrl('https://anchorsapp.pages.dev/snapshot')).toBe(false)
+  })
+})
+
+describe('deck cards', () => {
+  it('counts whitespace, no emotion and no intensity as empty', () => {
+    expect(isDeckCardEmpty('title', '')).toBe(true)
+    expect(isDeckCardEmpty('happened', '   \n\t ')).toBe(true)
+    expect(isDeckCardEmpty('emotion', '')).toBe(true)
+    expect(isDeckCardEmpty('emotion', '  ')).toBe(true)
+    expect(isDeckCardEmpty('intensity', '')).toBe(true)
+    expect(isDeckCardEmpty('intensity', 'loud')).toBe(true)
+  })
+
+  it('lets a card with something in it be kept', () => {
+    expect(isDeckCardEmpty('title', ' After the meeting ')).toBe(false)
+    expect(isDeckCardEmpty('emotion', 'Anxious')).toBe(false)
+    expect(isDeckCardEmpty('emotion', 'Homesick')).toBe(false)
+    expect(isDeckCardEmpty('intensity', 'mild')).toBe(false)
+    expect(isDeckCardEmpty('intensity', 'overwhelming')).toBe(false)
   })
 })

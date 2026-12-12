@@ -71,6 +71,18 @@ export type SnapshotField = 'emotion' | 'intensity' | 'title' | 'happened' | 'wa
 // The order of the card deck after a recording.
 export const SNAPSHOT_DECK: SnapshotField[] = ['emotion', 'intensity', 'title', 'happened', 'wants', 'environment']
 
+export const SNAPSHOT_DECK_EMPTY_HINT = 'Fill this in, or swipe left to skip'
+
+/**
+ * A deck card can only be kept when it holds something: text that is not just
+ * whitespace, a chosen emotion, or one of the three intensities. Keeping an
+ * empty card is refused; only a swipe left skips.
+ */
+export function isDeckCardEmpty(field: SnapshotField, value: string): boolean {
+  if (field === 'intensity') return !(SNAPSHOT_INTENSITIES as string[]).includes(value)
+  return value.trim() === ''
+}
+
 export const SNAPSHOT_FIELD_LABELS: Record<SnapshotField, string> = {
   emotion: 'Emotion',
   intensity: 'Intensity',

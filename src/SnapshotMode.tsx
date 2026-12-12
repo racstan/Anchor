@@ -48,6 +48,8 @@ import {
   setSnapshotPinned,
   SNAPSHOT_CAPTURE_PATH,
   SNAPSHOT_DECK,
+  SNAPSHOT_DECK_EMPTY_HINT,
+  isDeckCardEmpty,
   SNAPSHOT_FIELD_LABELS,
   SNAPSHOT_INTENSITIES,
   SNAPSHOT_PRIVACY_LINE,
@@ -392,6 +394,8 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
   const [customEmotion, setCustomEmotion] = useState(() =>
     snapshot.emotion && !PRESET_EMOTIONS.includes(snapshot.emotion) && !customEmotions.includes(snapshot.emotion) ? snapshot.emotion : '',
   )
+  const [refused, setRefused] = useState(false)
+  const [shaking, setShaking] = useState(false)
   const pointerRef = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const field = fields[index]
@@ -414,9 +418,19 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
   const decide = useCallback((direction: 'left' | 'right') => {
     if (done || leaving) return
     if (direction === 'right') {
+      // Keeping an empty card is refused: it springs back with a hint. Only a
+      // swipe left (✕ or ←) skips.
+      if (isDeckCardEmpty(field, values[field])) {
+        setDrag(0)
+        setRefused(true)
+        setShaking(true)
+        window.setTimeout(() => setShaking(false), 420)
+        return
+      }
       const value = values[field].trim()
-      if (value && value !== fieldValue(snapshot, field)) onKeep(field, value)
+      if (value !== fieldValue(snapshot, field)) onKeep(field, value)
     }
+    setRefused(false)
     setLeaving(direction)
     window.setTimeout(() => {
       setLeaving(undefined)
@@ -425,7 +439,10 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
     }, 210)
   }, [done, leaving, values, field, snapshot, onKeep])
 
-  const setValue = (value: string) => setValues((current) => ({ ...current, [field]: value }))
+  const setValue = (value: string) => {
+    setRefused(false)
+    setValues((current) => ({ ...current, [field]: value }))
+  }
 
   // ← skips and → keeps. Inside a text field they act only at its edges, where
   // the caret could not move anyway, so typing is never interrupted.
@@ -483,7 +500,8 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
   const prompt = CARD_PROMPTS[field]
   const value = values[field]
   const offset = leaving === 'right' ? 640 : leaving === 'left' ? -640 : drag
-  const keepOpacity = Math.max(0, Math.min(1, drag / SWIPE_DISTANCE))
+  const empty = isDeckCardEmpty(field, value)
+  const keepOpacity = empty ? 0 : Math.max(0, Math.min(1, drag / SWIPE_DISTANCE))
   const skipOpacity = Math.max(0, Math.min(1, -drag / SWIPE_DISTANCE))
   const emotionChoices = [...PRESET_EMOTIONS, ...customEmotions]
 
@@ -504,7 +522,7 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
         <div
           key={field}
           ref={cardRef}
-          className={`snap-card tone-${prompt.tone} ${drag !== 0 && !leaving ? 'dragging' : ''} ${leaving ? `leaving-${leaving}` : ''}`}
+          className={`snap-card tone-${prompt.tone} ${drag !== 0 && !leaving ? 'dragging' : ''} ${leaving ? `leaving-${leaving}` : ''} ${shaking ? 'refused' : ''}`}
           style={{ transform: `translateX(${offset}px) rotate(${offset / 22}deg)` }}
           tabIndex={-1}
           role="group"
@@ -519,6 +537,9 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
           <span className="snap-card-eyebrow">{SNAPSHOT_FIELD_LABELS[field]}</span>
           <h2 className="snap-card-title">{prompt.title}</h2>
           <p className="snap-card-hint">{prompt.hint}</p>
+          <p className={`snap-card-refused ${refused ? 'shown' : ''}`} role="status" aria-live="polite">
+            {refused ? SNAPSHOT_DECK_EMPTY_HINT : ''}
+          </p>
 
           <div className="snap-card-body">
             {field === 'emotion' && (

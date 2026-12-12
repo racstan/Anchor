@@ -380,6 +380,34 @@
   opacity: 0;
 }
 
+/* Keeping an empty card is refused: a short shake and a hint. */
+.snap-card.refused {
+  animation: snapRefuse 400ms var(--ease-out, ease);
+}
+
+@keyframes snapRefuse {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+.snap-card-refused {
+  min-height: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tone, var(--primary));
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.snap-card-refused.shown {
+  margin-top: 6px;
+  opacity: 1;
+}
+
 .snap-card-behind {
   z-index: 1;
   pointer-events: none;

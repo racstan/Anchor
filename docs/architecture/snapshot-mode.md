@@ -13,7 +13,7 @@ Terms are in `GLOSSARY.md`; the reasons are in `docs/adr/0003-snapshot-mode-insi
 ## Rules
 
 - Snapshot data never enters `AnchorState`, Full mode search, the dashboard, Full mode backups, AI context or the vault sync. Sync arrives later, end-to-end encrypted (ADR 0004).
-- A Snapshot is created the moment recording stops (`capturedAt` is when recording started). Deck cards then patch fields one at a time.
+- A Snapshot is created the moment recording stops (`capturedAt` is when recording started). Deck cards then patch fields one at a time. Keeping an empty card (whitespace, no emotion, no intensity: `isDeckCardEmpty`) is refused with a shake and a hint; only a swipe left skips.
 - Pinned Snapshots are never deleted: `deleteSnapshots` skips them, so bulk delete leaves them too.
 - One Review per Snapshot. Saving it the first time sets `reviewedAt`; later edits keep that date. Follow-ups are added only after a Review.
 - AI runs only from "Suggest with AI" on one Snapshot, only while "Allow AI on Snapshots" is on, and sends text only, never audio.
