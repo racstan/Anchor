@@ -1,5 +1,5 @@
 import { isThemeChoice, type ThemeChoice } from './theme'
-import { mergeAnchorStates, normalizeAnchorState, normalizeDeletions, recordDeletions } from './anchors'
+import { mergeAnchorStates, normalizeAnchorState, normalizeDeletions, recordDeletions, STORAGE_KEY } from './anchors'
 import type { Anchor, AnchorAttachment, AnchorState, ChatMessage, Decision, EvidenceSource, JournalEntry, Note, Project } from './anchors'
 import { normalizeNotificationSettings } from './notifications'
 import type { NotificationSettings } from './notifications'
@@ -437,4 +437,48 @@ export function mergeWorkspaceProfile(current: UserProfile, incoming: UserProfil
   }
 
   return readProfileValue(incoming)
+}
+
+/**
+ * A backup built straight from storage, for the crash screen when the app itself cannot run.
+ * It is a normal workspace file that Settings → Data can import. If the saved workspace cannot
+ * be read, it falls back to a raw copy of every `anchor-` storage entry so nothing is lost.
+ */
+export function buildRecoveryBackup(storage: Storage): string {
+  try {
+    const saved = storage.getItem(STORAGE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as AnchorState
+      if (Array.isArray(parsed.anchors) && Array.isArray(parsed.projects)) {
+        return serializeWorkspaceExport(
+          {
+            anchors: parsed.anchors,
+            projects: parsed.projects,
+            decisions: Array.isArray(parsed.decisions) ? parsed.decisions : [],
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            journals: Array.isArray(parsed.journals) ? parsed.journals : [],
+            deleted: parsed.deleted,
+          },
+          readProfileFrom(storage),
+        )
+      }
+    }
+  } catch {
+    // Fall through to the raw copy.
+  }
+
+  const raw: Record<string, string> = {}
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index)
+    if (key?.startsWith('anchor-')) raw[key] = storage.getItem(key) ?? ''
+  }
+  return JSON.stringify({ format: 'anchor-raw-storage', version: 1, exportedAt: new Date().toISOString(), storage: raw }, null, 2)
+}
+
+function readProfileFrom(storage: Storage): UserProfile {
+  try {
+    return readProfileValue(JSON.parse(storage.getItem(PROFILE_STORAGE_KEY) ?? 'null'))
+  } catch {
+    return EMPTY_PROFILE
+  }
 }
