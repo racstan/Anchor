@@ -1,3 +1,5 @@
+import { isAllowedTarget } from './ai-relay'
+
 export type AIProtocol = 'openai-compatible' | 'gemini' | 'cloudflare'
 
 export interface AIProvider {
@@ -235,8 +237,32 @@ function getAccountId(settings: AISettings): string {
   return accountId
 }
 
+/** True for localhost, 127.x.x.x, ::1 and *.localhost: the user's own machine. */
+export function isLoopbackUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Whether a provider call should go through the `/api/anchor-ai` relay. Loopback providers (Ollama,
+ * LM Studio) are called directly, since the relay cannot reach the user's machine, and so is any
+ * host the relay does not serve (a custom provider on a LAN or an unlisted host).
+ */
+export function shouldUseAnchorRelay(url: string): boolean {
+  if (isLoopbackUrl(url)) return false
+  try {
+    return isAllowedTarget(new URL(url))
+  } catch {
+    return false
+  }
+}
+
 async function fetchThroughAnchorProxy(url: string, init: RequestInit): Promise<Response | undefined> {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !shouldUseAnchorRelay(url)) {
     return undefined
   }
 
