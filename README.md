@@ -1,6 +1,6 @@
 # Anchor
 
-**Version: 0.1.23**
+**Version: 0.1.24**
 
 Anchor is a calm, local-first workspace for the ideas, principles, and decisions you want to keep close. The same React frontend runs on the web and inside the Tauri 2 desktop/mobile shell.
 
@@ -33,7 +33,7 @@ Onboarding also lets you start with a blank workspace or keep the gentle starter
 
 Open **Settings → AI connection**, choose a provider, enter its credentials, discover or type a model ID, and save the connection. Anchor supports OpenAI-compatible providers, Gemini, and Cloudflare Workers AI through the adapters in `src/lib/ai.ts`.
 
-Browser requests use `/api/anchor-ai`, a stateless relay (a Cloudflare Pages Function in production, the Vite server in development) that avoids provider CORS restrictions. The relay does not persist keys or decision context. API credentials remain in the browser's local storage, and are copied into the sync vault only when cloud sync is enabled, so use a private device and a sync provider you trust.
+Browser requests use `/api/anchor-ai`, a stateless relay (a Cloudflare Pages Function in production, the Vite server in development) that avoids provider CORS restrictions. It serves only Anchor itself and only reaches known AI provider hosts; local models (Ollama, LM Studio on localhost) and other custom hosts are called straight from the browser. The relay does not persist keys or decision context. API credentials remain in the browser's local storage, and are copied into the sync vault only when cloud sync is enabled, so use a private device and a sync provider you trust.
 
 Once connected, AI is available throughout the workspace:
 
