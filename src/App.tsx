@@ -362,7 +362,7 @@ function themeClassNames(theme: Theme): string {
 
 function viewLabel(view: View): string {
   if (view === 'home') return 'Today'
-  if (view === 'dashboard') return 'Wisdom & philosophy'
+  if (view === 'dashboard') return 'Wisdom & Philosophy'
   if (view === 'all') return 'All anchors'
   if (view === 'global') return 'Global context'
   if (view === 'projects') return 'Projects'
@@ -3419,7 +3419,7 @@ function AnchorApp() {
           />
           <NavItem
             icon={BookOpenText}
-            label="Wisdom & Thoughts"
+            label="Wisdom & Philosophy"
             active={activeView === 'dashboard' && !activeProjectId}
             onClick={() => navigate('dashboard')}
           />
@@ -5290,6 +5290,7 @@ function AIInsightCard({
   const [expandedWithoutAI, setExpandedWithoutAI] = useStoredBoolean(`anchor-ai-card-${className || 'insight'}-expanded-v1`, false)
   const [answer, setAnswer] = useState<string>()
   const [question, setQuestion] = useState('')
+  const questionId = useId()
   const [isThinking, setIsThinking] = useState(false)
   const [error, setError] = useState<string>()
   const requestControllerRef = useRef<AbortController | undefined>(undefined)
@@ -5404,11 +5405,12 @@ function AIInsightCard({
         </div>
       )}
       <form className="ai-question-form" onSubmit={handleSubmit}>
+        <label className="visually-hidden" htmlFor={questionId}>Your question for Anchor</label>
         <input
+          id={questionId}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="Ask anything about this context…"
-          aria-label={`Ask Anchor about ${title.toLowerCase()}`}
           disabled={isThinking}
         />
         <button className="ai-send-button" type="submit" disabled={isThinking || !question.trim()} aria-label="Ask Anchor">
@@ -8103,6 +8105,66 @@ interface SettingsViewProps {
   relativeTimeNow: number
 }
 
+const SETTINGS_SECTIONS = [
+  { id: 'profile', number: '01', label: 'Personal space' },
+  { id: 'plan', number: '02', label: 'Plan' },
+  { id: 'appearance', number: '03', label: 'Appearance' },
+  { id: 'security', number: '04', label: 'Device PIN' },
+  { id: 'ai', number: '05', label: 'AI connection' },
+  { id: 'notifications', number: '06', label: 'Notifications' },
+  { id: 'updates', number: '07', label: 'Updates & about' },
+  { id: 'sync', number: '08', label: 'Cloud sync' },
+  { id: 'data', number: '09', label: 'Workspace data' },
+] as const
+
+/** Jump links for the long Settings column: a sticky list on wide screens, a compact menu on phones. */
+function SettingsIndex() {
+  const jumpTo = (id: string) => {
+    const section = document.getElementById(`settings-${id}`)
+    if (!section) return
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    section.focus({ preventScroll: true })
+  }
+  return (
+    <nav className="settings-index" aria-label="Settings sections">
+      <ol className="settings-index-list">
+        {SETTINGS_SECTIONS.map((section) => (
+          <li key={section.id}>
+            <a
+              href={`#settings-${section.id}`}
+              onClick={(event) => {
+                event.preventDefault()
+                jumpTo(section.id)
+              }}
+            >
+              <span className="settings-index-number">{section.number}</span>
+              {section.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <label className="form-field settings-index-jump">
+        <span>Jump to</span>
+        <span className="select-wrap">
+          <select
+            value=""
+            onChange={(event) => {
+              if (event.target.value) jumpTo(event.target.value)
+            }}
+          >
+            <option value="">Choose a section</option>
+            {SETTINGS_SECTIONS.map((section) => (
+              <option value={section.id} key={section.id}>{section.number} {section.label}</option>
+            ))}
+          </select>
+          <ChevronDown size={15} aria-hidden="true" />
+        </span>
+      </label>
+    </nav>
+  )
+}
+
 function SettingsView({
   profile,
   security,
@@ -8315,8 +8377,9 @@ function SettingsView({
         </div>
       </div>
 
+      <SettingsIndex />
       <div className="settings-layout">
-        <section className="settings-card profile-card">
+        <section className="settings-card profile-card" id="settings-profile" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon profile"><UserRound size={18} /></span>
             <div>
@@ -8351,7 +8414,7 @@ function SettingsView({
           </form>
         </section>
 
-        <section className="settings-card plan-section">
+        <section className="settings-card plan-section" id="settings-plan" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon profile"><Sparkles size={18} /></span>
             <div>
@@ -8362,7 +8425,7 @@ function SettingsView({
           <PlanCard />
         </section>
 
-        <section className="settings-card appearance-card">
+        <section className="settings-card appearance-card" id="settings-appearance" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon appearance"><Palette size={18} /></span>
             <div>
@@ -8374,7 +8437,7 @@ function SettingsView({
           <ThemeChoiceGroup choice={theme} onChoose={onThemeChange} plusLocked={!plan.plus} />
         </section>
 
-        <section className="settings-card security-card">
+        <section className="settings-card security-card" id="settings-security" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon security"><KeyRound size={18} /></span>
             <div>
@@ -8438,7 +8501,7 @@ function SettingsView({
           </form>
         </section>
 
-        <section className="settings-card ai-settings-card">
+        <section className="settings-card ai-settings-card" id="settings-ai" tabIndex={-1}>
           <div className="settings-card-heading">
             <span className="settings-card-icon ai"><SlidersHorizontal size={18} /></span>
             <div>
@@ -8542,7 +8605,7 @@ function SettingsView({
           </div>
         </section>
 
-        <section className="settings-card notifications-card">
+        <section className="settings-card notifications-card" id="settings-notifications" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon notifications"><Bell size={18} /></span>
             <div>
@@ -8705,49 +8768,8 @@ function SettingsView({
           </div>
         </section>
 
-        <section className="settings-card data-card">
-          <div className="settings-card-heading compact">
-            <span className="settings-card-icon data"><Download size={18} /></span>
-            <div>
-              <p className="eyebrow">09 — Keep your context close</p>
-              <h2>Workspace data</h2>
-            </div>
-          </div>
-          <p className="settings-card-copy">Export your workspace and safe preferences as a portable JSON backup. API keys, cloud credentials, and your device PIN are never included.</p>
-          <input
-            ref={importInputRef}
-            className="visually-hidden"
-            type="file"
-            accept="application/json,.json"
-            onChange={chooseImportFile}
-          />
-          <div className="data-actions">
-            <button className="secondary-button" type="button" onClick={onExportWorkspace}>
-              <Download size={15} /> Export workspace
-            </button>
-            <button className="text-button" type="button" onClick={() => importInputRef.current?.click()} disabled={dataBusy}>
-              <Upload size={15} /> Import backup
-            </button>
-          </div>
-          {pendingImport && (
-            <div className="import-staging">
-              <strong>{pendingImport.name}</strong>
-              <span>Choose whether to add it or replace this workspace.</span>
-              <div className="import-staging-actions">
-                <button className="text-button" type="button" onClick={() => void importFile('merge')} disabled={dataBusy}>
-                  Merge into current
-                </button>
-                <button className="primary-button" type="button" onClick={() => void importFile('replace')} disabled={dataBusy}>
-                  Replace workspace
-                </button>
-              </div>
-            </div>
-          )}
-          {dataError && <div className="settings-error" role="alert"><CircleAlert size={14} /> <span>{dataError}</span></div>}
-          {dataMessage && <div className="model-success"><Check size={14} /> {dataMessage}</div>}
-        </section>
 
-        <section className="settings-card updates-card">
+        <section className="settings-card updates-card" id="settings-updates" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon updates"><Sparkles size={18} /></span>
             <div>
@@ -8798,7 +8820,7 @@ function SettingsView({
           )}
         </section>
 
-        <section className="settings-card sync-card">
+        <section className="settings-card sync-card" id="settings-sync" tabIndex={-1}>
           <div className="settings-card-heading compact">
             <span className="settings-card-icon sync"><Cloud size={18} /></span>
             <div>
@@ -9129,6 +9151,49 @@ function SettingsView({
               </div>
             )}
           </form>
+        </section>
+        <section className="settings-card data-card" id="settings-data" tabIndex={-1}>
+          <div className="settings-card-heading compact">
+            <span className="settings-card-icon data"><Download size={18} /></span>
+            <div>
+              <p className="eyebrow">09 — Keep your context close</p>
+              <h2>Workspace data</h2>
+            </div>
+          </div>
+          <p className="settings-card-copy">Export your workspace and safe preferences as a portable JSON backup. API keys, cloud credentials, and your device PIN are never included.</p>
+          <input
+            ref={importInputRef}
+            className="visually-hidden"
+            type="file"
+            tabIndex={-1}
+            aria-label="Choose a workspace backup file to import"
+            accept="application/json,.json"
+            onChange={chooseImportFile}
+          />
+          <div className="data-actions">
+            <button className="secondary-button" type="button" onClick={onExportWorkspace}>
+              <Download size={15} /> Export workspace
+            </button>
+            <button className="text-button" type="button" onClick={() => importInputRef.current?.click()} disabled={dataBusy}>
+              <Upload size={15} /> Import backup
+            </button>
+          </div>
+          {pendingImport && (
+            <div className="import-staging">
+              <strong>{pendingImport.name}</strong>
+              <span>Choose whether to add it or replace this workspace.</span>
+              <div className="import-staging-actions">
+                <button className="text-button" type="button" onClick={() => void importFile('merge')} disabled={dataBusy}>
+                  Merge into current
+                </button>
+                <button className="primary-button" type="button" onClick={() => void importFile('replace')} disabled={dataBusy}>
+                  Replace workspace
+                </button>
+              </div>
+            </div>
+          )}
+          {dataError && <div className="settings-error" role="alert"><CircleAlert size={14} /> <span>{dataError}</span></div>}
+          {dataMessage && <div className="model-success"><Check size={14} /> {dataMessage}</div>}
         </section>
       </div>
     </div>
@@ -9513,6 +9578,44 @@ interface AnchorComposerProps {
   onSubmit: (formData: AnchorFormData) => void
 }
 
+const COMPOSER_MORE_KEY = 'anchor-composer-more-v1'
+
+/** The anchor form's optional blocks (attachments, evidence, AI draft): folded away unless they hold something or the person left them open. */
+function ComposerMoreOptions({ hasContent, forceOpen, children }: { hasContent: boolean; forceOpen: boolean; children: React.ReactNode }) {
+  const bodyId = useId()
+  const [open, setOpen] = useState(() => {
+    if (hasContent) return true
+    try {
+      return localStorage.getItem(COMPOSER_MORE_KEY) === 'open'
+    } catch {
+      return false
+    }
+  })
+  // An error inside (a bad evidence link) keeps the fold open so the message is seen.
+  const shown = open || forceOpen
+  const toggle = () => {
+    const next = !shown
+    setOpen(next)
+    try {
+      localStorage.setItem(COMPOSER_MORE_KEY, next ? 'open' : 'closed')
+    } catch {
+      // Storage can be unavailable (private mode); the fold still works for this visit.
+    }
+  }
+  return (
+    <div className={`composer-more ${shown ? 'open' : ''}`}>
+      <button className="composer-more-toggle" type="button" aria-expanded={shown} aria-controls={bodyId} onClick={toggle}>
+        <ChevronRight size={16} aria-hidden="true" />
+        <span>More options</span>
+        <em>Attachments, evidence, AI draft</em>
+      </button>
+      <div className="composer-more-body" id={bodyId} hidden={!shown}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function AnchorComposer({
   projects,
   defaultProjectId,
@@ -9608,21 +9711,6 @@ function AnchorComposer({
             rows={4}
           />
         </label>
-        <AnchorAttachmentEditor
-          attachments={draft.attachments}
-          onChange={(attachments) => updateDraft({ attachments })}
-        />
-        <AIWriterButton
-          settings={settings}
-          onOpenSettings={onOpenSettings}
-          label="Draft with AI"
-          disabled={!draft.title.trim() && !draft.body.trim()}
-          prompt={`Turn this rough thought into a useful Anchor reminder. Preserve the person’s meaning, make the title memorable, and add context only when it is useful without inventing facts. Return only JSON with exactly these keys: title, body, tag. Context is optional; do not shorten or omit meaningful details.\n\nROUGH TITLE\n${draft.title || '(empty)'}\n\nROUGH CONTEXT\n${draft.body || '(none — context is optional)'}\n\nCURRENT TAG\n${draft.tag || '(empty)'}`}
-          onResult={(response) => {
-            const aiDraft = parseAnchorDraft(response)
-            updateDraft({ title: aiDraft.title, body: aiDraft.body, ...(aiDraft.tag ? { tag: aiDraft.tag } : {}) })
-          }}
-        />
         <div className="form-row">
           <fieldset className="form-field scope-field">
             <legend>Keep this in</legend>
@@ -9676,6 +9764,7 @@ function AnchorComposer({
                   key={option}
                   type="button"
                   aria-label={colorLabels[option]}
+                  aria-pressed={draft.color === option}
                   onClick={() => updateDraft({ color: option })}
                 >
                   {draft.color === option && <Check size={12} />}
@@ -9684,31 +9773,48 @@ function AnchorComposer({
             </div>
           </fieldset>
         </div>
-        <div className="form-row">
-          <label className="form-field">
-            <span>Evidence source <em>optional</em></span>
-            <input
-              value={draft.evidenceLabel}
-              onChange={(event) => updateDraft({ evidenceLabel: event.target.value })}
-              placeholder="e.g. WHO guidance"
-              maxLength={40}
-            />
-          </label>
-          <label className="form-field">
-            <span>Evidence URL <em>optional</em></span>
-            <input
-              value={draft.evidenceUrl}
-              inputMode="url"
-              aria-invalid={evidenceError ? true : undefined}
-              onChange={(event) => {
-                setEvidenceError(undefined)
-                updateDraft({ evidenceUrl: event.target.value })
-              }}
-              placeholder="https://..."
-            />
-            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
-          </label>
-        </div>
+        <ComposerMoreOptions hasContent={draft.attachments.length > 0 || Boolean(draft.evidenceLabel.trim() || draft.evidenceUrl.trim())} forceOpen={Boolean(evidenceError)}>
+          <AnchorAttachmentEditor
+            attachments={draft.attachments}
+            onChange={(attachments) => updateDraft({ attachments })}
+          />
+          <AIWriterButton
+            settings={settings}
+            onOpenSettings={onOpenSettings}
+            label="Draft with AI"
+            disabled={!draft.title.trim() && !draft.body.trim()}
+            prompt={`Turn this rough thought into a useful Anchor reminder. Preserve the person’s meaning, make the title memorable, and add context only when it is useful without inventing facts. Return only JSON with exactly these keys: title, body, tag. Context is optional; do not shorten or omit meaningful details.\n\nROUGH TITLE\n${draft.title || '(empty)'}\n\nROUGH CONTEXT\n${draft.body || '(none — context is optional)'}\n\nCURRENT TAG\n${draft.tag || '(empty)'}`}
+            onResult={(response) => {
+              const aiDraft = parseAnchorDraft(response)
+              updateDraft({ title: aiDraft.title, body: aiDraft.body, ...(aiDraft.tag ? { tag: aiDraft.tag } : {}) })
+            }}
+          />
+          <div className="form-row">
+            <label className="form-field">
+              <span>Evidence source <em>optional</em></span>
+              <input
+                value={draft.evidenceLabel}
+                onChange={(event) => updateDraft({ evidenceLabel: event.target.value })}
+                placeholder="e.g. WHO guidance"
+                maxLength={40}
+              />
+            </label>
+            <label className="form-field">
+              <span>Evidence URL <em>optional</em></span>
+              <input
+                value={draft.evidenceUrl}
+                inputMode="url"
+                aria-invalid={evidenceError ? true : undefined}
+                onChange={(event) => {
+                  setEvidenceError(undefined)
+                  updateDraft({ evidenceUrl: event.target.value })
+                }}
+                placeholder="https://..."
+              />
+              {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
+            </label>
+          </div>
+        </ComposerMoreOptions>
         <label className="pin-toggle">
           <input type="checkbox" checked={draft.pinned} onChange={(event) => updateDraft({ pinned: event.target.checked })} />
           <span className="fake-checkbox"><Check size={12} /></span>
@@ -9859,21 +9965,6 @@ function AnchorEditModal({
             rows={4}
           />
         </label>
-        <AnchorAttachmentEditor
-          attachments={draft.attachments}
-          originalAttachmentIds={anchor.attachments?.map((attachment) => attachment.id)}
-          onChange={(attachments) => updateDraft({ attachments })}
-        />
-        <AIWriterButton
-          settings={settings}
-          onOpenSettings={onOpenSettings}
-          label="Polish with AI"
-          prompt={`Polish this existing Anchor without changing its underlying meaning. Make it clear, memorable, and practical. Return only JSON with exactly these keys: title, body, tag. Preserve all meaningful details without shortening the content. Context is optional; do not invent evidence or claims.\n\nTITLE\n${draft.title}\n\nCONTEXT\n${draft.body || '(none — context is optional)'}\n\nTAG\n${draft.tag}`}
-          onResult={(response) => {
-            const aiDraft = parseAnchorDraft(response)
-            updateDraft({ title: aiDraft.title, body: aiDraft.body, ...(aiDraft.tag ? { tag: aiDraft.tag } : {}) })
-          }}
-        />
         <div className="form-row">
           <fieldset className="form-field scope-field">
             <legend>Keep this in</legend>
@@ -9927,6 +10018,7 @@ function AnchorEditModal({
                   key={option}
                   type="button"
                   aria-label={colorLabels[option]}
+                  aria-pressed={draft.color === option}
                   onClick={() => updateDraft({ color: option })}
                 >
                   {draft.color === option && <Check size={12} />}
@@ -9935,31 +10027,48 @@ function AnchorEditModal({
             </div>
           </fieldset>
         </div>
-        <div className="form-row">
-          <label className="form-field">
-            <span>Evidence source <em>optional</em></span>
-            <input
-              value={draft.evidenceLabel}
-              onChange={(event) => updateDraft({ evidenceLabel: event.target.value })}
-              placeholder="e.g. WHO guidance"
-              maxLength={40}
-            />
-          </label>
-          <label className="form-field">
-            <span>Evidence URL <em>optional</em></span>
-            <input
-              value={draft.evidenceUrl}
-              inputMode="url"
-              aria-invalid={evidenceError ? true : undefined}
-              onChange={(event) => {
-                setEvidenceError(undefined)
-                updateDraft({ evidenceUrl: event.target.value })
-              }}
-              placeholder="https://..."
-            />
-            {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
-          </label>
-        </div>
+        <ComposerMoreOptions hasContent={draft.attachments.length > 0 || Boolean(draft.evidenceLabel.trim() || draft.evidenceUrl.trim())} forceOpen={Boolean(evidenceError)}>
+          <AnchorAttachmentEditor
+            attachments={draft.attachments}
+            originalAttachmentIds={anchor.attachments?.map((attachment) => attachment.id)}
+            onChange={(attachments) => updateDraft({ attachments })}
+          />
+          <AIWriterButton
+            settings={settings}
+            onOpenSettings={onOpenSettings}
+            label="Polish with AI"
+            prompt={`Polish this existing Anchor without changing its underlying meaning. Make it clear, memorable, and practical. Return only JSON with exactly these keys: title, body, tag. Preserve all meaningful details without shortening the content. Context is optional; do not invent evidence or claims.\n\nTITLE\n${draft.title}\n\nCONTEXT\n${draft.body || '(none — context is optional)'}\n\nTAG\n${draft.tag}`}
+            onResult={(response) => {
+              const aiDraft = parseAnchorDraft(response)
+              updateDraft({ title: aiDraft.title, body: aiDraft.body, ...(aiDraft.tag ? { tag: aiDraft.tag } : {}) })
+            }}
+          />
+          <div className="form-row">
+            <label className="form-field">
+              <span>Evidence source <em>optional</em></span>
+              <input
+                value={draft.evidenceLabel}
+                onChange={(event) => updateDraft({ evidenceLabel: event.target.value })}
+                placeholder="e.g. WHO guidance"
+                maxLength={40}
+              />
+            </label>
+            <label className="form-field">
+              <span>Evidence URL <em>optional</em></span>
+              <input
+                value={draft.evidenceUrl}
+                inputMode="url"
+                aria-invalid={evidenceError ? true : undefined}
+                onChange={(event) => {
+                  setEvidenceError(undefined)
+                  updateDraft({ evidenceUrl: event.target.value })
+                }}
+                placeholder="https://..."
+              />
+              {evidenceError && <span className="form-field-error" role="alert"><CircleAlert size={13} /> {evidenceError}</span>}
+            </label>
+          </div>
+        </ComposerMoreOptions>
         <label className="pin-toggle">
           <input type="checkbox" checked={draft.pinned} onChange={(event) => updateDraft({ pinned: event.target.checked })} />
           <span className="fake-checkbox"><Check size={12} /></span>
@@ -10061,6 +10170,7 @@ function ProjectComposer({ settings, onOpenSettings, onClose, onSubmit }: Projec
                 key={option}
                 type="button"
                 aria-label={colorLabels[option]}
+                aria-pressed={draft.color === option}
                 onClick={() => updateDraft({ color: option })}
               >
                 {draft.color === option && <Check size={13} />}
@@ -10177,6 +10287,7 @@ function ProjectEditModal({
                 key={option}
                 type="button"
                 aria-label={colorLabels[option]}
+                aria-pressed={draft.color === option}
                 onClick={() => updateDraft({ color: option })}
               >
                 {draft.color === option && <Check size={13} />}
@@ -10490,7 +10601,7 @@ function DashboardView({
     try {
       const res = await downloadAndExpandPhilosophyVault(2500)
       setThoughts(getCachedPhilosophyVault())
-      setDownloadMessage(`Wisdom library expanded! ${res.total} philosophies ready offline.`)
+      setDownloadMessage(`Library expanded. ${res.total} thoughts are ready offline.`)
     } finally {
       setDownloading(false)
     }
@@ -10514,10 +10625,10 @@ function DashboardView({
             type="button"
             onClick={handleExpandVault}
             disabled={downloading}
-            title="Download and cache thousands of philosophical thoughts locally"
+            title="Download about 2,500 more thoughts and keep them on this device for offline reading"
           >
             <RefreshCw className={downloading ? 'spin' : ''} size={15} />
-            {downloading ? 'Downloading vault…' : 'Expand library (Thousands)'}
+            {downloading ? 'Downloading thoughts…' : 'Download more thoughts'}
           </button>
           <button className="secondary-button" type="button" onClick={onOpenDecision}>
             <WandSparkles size={16} />

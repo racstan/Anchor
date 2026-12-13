@@ -373,6 +373,11 @@ const INTENSITY_LABELS: Record<Exclude<SnapshotIntensity, ''>, string> = {
 
 const SWIPE_DISTANCE = 110
 
+/** Under reduced motion a decided card is replaced at once instead of flying off (DESIGN.md Motion). */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 function fieldValue(snapshot: Snapshot, field: SnapshotField): string {
   return snapshot[field]
 }
@@ -437,6 +442,11 @@ function SnapshotDeck({ snapshot, fields, customEmotions, onKeep, onDone }: Deck
       if (value !== fieldValue(snapshot, field)) onKeep(field, value)
     }
     setRefused(false)
+    if (prefersReducedMotion()) {
+      setDrag(0)
+      setIndex((current) => current + 1)
+      return
+    }
     setLeaving(direction)
     window.setTimeout(() => {
       setLeaving(undefined)

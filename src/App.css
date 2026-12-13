@@ -4386,8 +4386,13 @@ fieldset.form-field {
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  /* Titles wrap to two lines before they are cut. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .notification-item-copy small {
@@ -7481,10 +7486,6 @@ fieldset.form-field {
   max-width: 760px;
   margin: 0 auto;
   align-items: stretch;
-}
-
-.settings-layout > .data-card {
-  order: 99;
 }
 
 .settings-card {
@@ -12217,6 +12218,11 @@ fieldset.form-field {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  html,
+  * {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -12389,5 +12395,296 @@ fieldset.form-field {
   .topbar .mobile-brand {
     width: 40px;
     min-width: 40px;
+  }
+}
+
+/* ---------- Low findings of the 2026-12-13 UI audit ---------- */
+
+/* Anchor composer: the optional blocks fold into "More options". */
+.composer-more {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+
+.composer-more-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-1);
+  color: var(--ink-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.composer-more-toggle:hover {
+  background: var(--surface-2);
+}
+
+.composer-more-toggle svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 150ms ease;
+}
+
+.composer-more.open .composer-more-toggle svg {
+  transform: rotate(90deg);
+}
+
+.composer-more-toggle em {
+  overflow: hidden;
+  color: var(--muted-2);
+  font-style: normal;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-more-toggle span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .composer-more-toggle em {
+    display: none;
+  }
+}
+
+.composer-more-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.composer-more-body[hidden] {
+  display: none;
+}
+
+/* Tone swatches and the dialog close button: 36px to see, 44px to hit. */
+.color-options {
+  gap: var(--space-2);
+  height: 44px;
+}
+
+.color-option {
+  width: 36px;
+  height: 36px;
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+}
+
+/* Anchor detail: a readable measure on the type scale. */
+.anchor-detail-copy {
+  max-width: none;
+}
+
+.anchor-detail-copy .chat-rich-text {
+  /* About 70 characters a line: Figtree's "0" is wider than its average letter, so 68ch ran to ~90. */
+  max-width: 36em;
+  font-size: var(--text-lg);
+  line-height: 1.65;
+}
+
+@media (max-width: 700px) {
+  .anchor-detail-copy .chat-rich-text {
+    font-size: var(--text-base);
+    line-height: 1.6;
+  }
+}
+
+/* The avatar keeps the shared focus ring, clear of its white border. */
+.top-avatar:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Desktop controls: 36px to see where it fits, 44px to hit (DESIGN.md Buttons). */
+.icon-button,
+.theme-toggle,
+.item-action-button,
+.pin-button {
+  width: 36px;
+  height: 36px;
+}
+
+.sidebar-add {
+  width: 28px;
+  height: 28px;
+}
+
+.sidebar-toggle {
+  flex: 0 0 auto;
+}
+
+.entity-id-copy {
+  width: 24px;
+  height: 24px;
+}
+
+:where(
+  .icon-button,
+  .theme-toggle,
+  .top-avatar,
+  .item-action-button,
+  .pin-button,
+  .sidebar-toggle,
+  .sidebar-add,
+  .entity-id-copy,
+  .modal-close,
+  .color-option
+) {
+  position: relative;
+}
+
+.icon-button::after,
+.theme-toggle::after,
+.top-avatar::after,
+.item-action-button::after,
+.pin-button::after,
+.sidebar-toggle::after,
+.sidebar-add::after,
+.entity-id-copy::after,
+.modal-close::after,
+.color-option::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  transform: translate(-50%, -50%);
+}
+
+/* Decision space: a wider context column whose controls wrap instead of truncating. */
+@media (min-width: 1201px) {
+  .decision-view .decision-layout {
+    grid-template-columns: minmax(200px, 230px) minmax(300px, 1fr) minmax(0, 1.35fr);
+  }
+
+  .decision-view .decision-layout.history-collapsed {
+    grid-template-columns: 48px minmax(340px, 1fr) minmax(0, 1.35fr);
+  }
+}
+
+.decision-project-picker {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.decision-project-picker > .select-wrap {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.decision-project-picker > .import-project-button {
+  flex: 0 0 auto;
+}
+
+.decision-view .form-field-label-row {
+  flex-wrap: wrap;
+}
+
+.decision-note-picker select {
+  max-width: 180px;
+}
+
+/* Settings: a section index beside the single column. */
+.settings-index-list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-index-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.settings-index-list a:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.settings-index-number {
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-index-jump {
+  max-width: 760px;
+  margin: 0 auto var(--space-4);
+}
+
+.settings-card {
+  scroll-margin-top: var(--space-4);
+}
+
+.settings-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.settings-card:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (min-width: 1180px) {
+  .settings-view {
+    display: grid;
+    grid-template-columns: minmax(160px, 190px) minmax(0, 760px);
+    column-gap: var(--space-6);
+    justify-content: center;
+    align-items: start;
+  }
+
+  .settings-view > .page-heading {
+    grid-column: 1 / -1;
+  }
+
+  .settings-index {
+    position: sticky;
+    top: var(--space-5);
+    grid-column: 1;
+  }
+
+  .settings-index-list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .settings-index-jump {
+    display: none;
+  }
+
+  .settings-view > .settings-layout {
+    grid-column: 2;
+    margin: 0;
+  }
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .settings-index-list a {
+    min-height: var(--touch-target);
   }
 }
