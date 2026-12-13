@@ -19,3 +19,14 @@ describe('device PINs', () => {
     expect(await verifyPin('4822', digest)).toBe(false)
   })
 })
+
+describe('wrong-PIN lockout', () => {
+  it('allows five free tries, then doubles from 30 seconds up to 15 minutes', async () => {
+    const { lockoutAfter } = await import('./security')
+    expect([1, 4].map(lockoutAfter)).toEqual([0, 0])
+    expect(lockoutAfter(5)).toBe(30_000)
+    expect(lockoutAfter(6)).toBe(60_000)
+    expect(lockoutAfter(7)).toBe(120_000)
+    expect(lockoutAfter(20)).toBe(15 * 60_000)
+  })
+})

@@ -64,3 +64,55 @@ export async function verifyPin(pin: string, expectedHash: string): Promise<bool
 
   return (await hashPin(pin)) === expectedHash.toLowerCase()
 }
+
+// Wrong-PIN lockout. The PIN is a screen lock, not encryption, but guessing all
+// 4-6 digit PINs by hand should still be slow. After FREE_PIN_ATTEMPTS wrong
+// tries each further miss locks the form, doubling from 30 s up to 15 min.
+// Kept in localStorage so a reload does not reset it.
+export const PIN_ATTEMPTS_STORAGE_KEY = 'anchor-pin-attempts-v1'
+export const FREE_PIN_ATTEMPTS = 5
+const FIRST_LOCKOUT_MS = 30_000
+const MAX_LOCKOUT_MS = 15 * 60_000
+
+export interface PinAttempts {
+  failures: number
+  lockedUntil: number
+}
+
+export function lockoutAfter(failures: number): number {
+  if (failures < FREE_PIN_ATTEMPTS) return 0
+  return Math.min(MAX_LOCKOUT_MS, FIRST_LOCKOUT_MS * 2 ** (failures - FREE_PIN_ATTEMPTS))
+}
+
+export function readPinAttempts(): PinAttempts {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PIN_ATTEMPTS_STORAGE_KEY) ?? '{}') as Partial<PinAttempts>
+    return {
+      failures: Number.isInteger(parsed.failures) && (parsed.failures ?? 0) > 0 ? parsed.failures ?? 0 : 0,
+      lockedUntil: typeof parsed.lockedUntil === 'number' && Number.isFinite(parsed.lockedUntil) ? parsed.lockedUntil : 0,
+    }
+  } catch {
+    return { failures: 0, lockedUntil: 0 }
+  }
+}
+
+/** Records a wrong PIN and returns the new state (lockedUntil is 0 while tries are still free). */
+export function recordPinFailure(now: number = Date.now()): PinAttempts {
+  const failures = readPinAttempts().failures + 1
+  const lockout = lockoutAfter(failures)
+  const next = { failures, lockedUntil: lockout ? now + lockout : 0 }
+  try {
+    window.localStorage.setItem(PIN_ATTEMPTS_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // Storage unavailable: the lockout lasts only for this page.
+  }
+  return next
+}
+
+export function clearPinAttempts(): void {
+  try {
+    window.localStorage.removeItem(PIN_ATTEMPTS_STORAGE_KEY)
+  } catch {
+    // Nothing to clear.
+  }
+}

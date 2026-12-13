@@ -49,6 +49,14 @@ describe('zip', () => {
     const rebuilt = new Uint8Array([...head, ...deflated, ...central, ...end])
     const entries = await readZip(rebuilt)
     expect(new TextDecoder().decode(entries[0].data)).toBe('hello hello hello hello')
+    // A budget smaller than what the entry inflates to is refused before it is all in memory.
+    await expect(readZip(rebuilt, 10)).rejects.toThrow(/more than Anchor can import/)
+  })
+
+  it('refuses stored entries past the unpacked-size budget', async () => {
+    const zip = createZip([{ name: 'a.bin', data: new Uint8Array(8) }, { name: 'b.bin', data: new Uint8Array(8) }])
+    await expect(readZip(zip, 12)).rejects.toThrow(/more than Anchor can import/)
+    await expect(readZip(zip, 16)).resolves.toHaveLength(2)
   })
 
   it('rejects files that are not ZIPs', async () => {

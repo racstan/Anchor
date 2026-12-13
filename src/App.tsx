@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import {
   Anchor as AnchorIcon,
@@ -138,9 +138,16 @@ import {
 import type { UserProfile, WorkspacePreferences } from './lib/workspace'
 import { listDrafts, readDraft, removeDraft, writeDraft } from './lib/drafts'
 import type { DraftKind } from './lib/drafts'
-import VibeMode from './VibeMode'
-import SnapshotMode, { SnapshotCapture } from './SnapshotMode'
 import type { SnapshotReviewDraft } from './SnapshotMode'
+
+// Vibe and Snapshot modes load only when opened, so Full mode does not download them.
+const VibeMode = lazy(() => import('./VibeMode'))
+const SnapshotMode = lazy(() => import('./SnapshotMode'))
+const SnapshotCapture = lazy(() => import('./SnapshotMode').then((module) => ({ default: module.SnapshotCapture })))
+
+function ModeLoading() {
+  return <div className="mode-loading" role="status" aria-label="Loading" />
+}
 import {
   buildSnapshotAIPrompt,
   isSnapshotCaptureUrl,
@@ -161,7 +168,7 @@ import { useSystemDark } from './useSystemDark'
 import { useStoredBoolean } from './useStoredBoolean'
 import { mergeVibeState, readAppMode, readVibeState, writeAppMode, writeVibeState } from './lib/vibe'
 import type { AppMode, VibeState } from './lib/vibe'
-import { hashPin, isValidPin, readSecuritySettings, verifyPin, writeSecuritySettings } from './lib/security'
+import { clearPinAttempts, hashPin, isValidPin, readPinAttempts, readSecuritySettings, recordPinFailure, verifyPin, writeSecuritySettings } from './lib/security'
 import type { SecuritySettings } from './lib/security'
 import { getDailyGreeting } from './lib/greetings'
 import {
@@ -964,6 +971,10 @@ interface PinLockViewProps {
   onReset: () => void
 }
 
+function formatWait(seconds: number): string {
+  return seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`
+}
+
 function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string>()
@@ -971,6 +982,12 @@ function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    const waitSeconds = Math.ceil((readPinAttempts().lockedUntil - Date.now()) / 1000)
+    if (waitSeconds > 0) {
+      setError(`Too many wrong PINs. Try again in ${formatWait(waitSeconds)}.`)
+      return
+    }
 
     if (!isValidPin(pin)) {
       setError('Enter the 4 to 6 digit PIN you set for this device.')
@@ -983,9 +1000,15 @@ function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
     try {
       const unlocked = await onUnlock(pin)
 
-      if (!unlocked) {
+      if (unlocked) {
+        clearPinAttempts()
+      } else {
         setPin('')
-        setError('That PIN did not open this space. Try again.')
+        const attempts = recordPinFailure()
+        const lockSeconds = Math.ceil((attempts.lockedUntil - Date.now()) / 1000)
+        setError(lockSeconds > 0
+          ? `Too many wrong PINs. Try again in ${formatWait(lockSeconds)}.`
+          : 'That PIN did not open this space. Try again.')
       }
     } catch {
       setError('Anchor could not check that PIN. Please try again.')
@@ -2698,12 +2721,14 @@ function AnchorApp() {
     const pinHash = await hashPin(pin)
 
     setSecurity({ pinHash })
+    clearPinAttempts()
     setIsLocked(false)
     showToast('Your device PIN is on. Anchor will ask for it next time.')
   }
 
   const removePin = () => {
     setSecurity({})
+    clearPinAttempts()
     setIsLocked(false)
     showToast('Your device PIN is off.')
   }
@@ -2854,12 +2879,14 @@ function AnchorApp() {
 
   if (captureOnly) {
     return (
+      <Suspense fallback={<ModeLoading />}>
       <SnapshotCapture
         rootClassName={rootClassName}
         customEmotions={snapshots.customEmotions}
         onStateChange={setSnapshots}
         onOpenSnapshots={leaveSnapshotCapture}
       />
+      </Suspense>
     )
   }
 
@@ -2897,6 +2924,7 @@ function AnchorApp() {
     const syncOn = syncSettings.enabled && syncSettings.provider !== 'none'
 
     return (
+      <Suspense fallback={<ModeLoading />}>
       <VibeMode
         state={vibe}
         onStateChange={setVibe}
@@ -2947,11 +2975,13 @@ function AnchorApp() {
         onLockNow={() => setIsLocked(true)}
         notice={toast}
       />
+      </Suspense>
     )
   }
 
   if (appMode === 'snapshot') {
     return (
+      <Suspense fallback={<ModeLoading />}>
       <SnapshotMode
         state={snapshots}
         onStateChange={setSnapshots}
@@ -2975,6 +3005,7 @@ function AnchorApp() {
         onWriteJournal={writeJournalAboutSnapshot}
         notice={toast}
       />
+      </Suspense>
     )
   }
 
@@ -7144,6 +7175,7 @@ function DecisionView({
                     title="Remove decision room"
                     onClick={(event) => {
                       event.stopPropagation()
+                      if (!window.confirm(`Remove ${decision.title ? `the decision room "${decision.title}"` : 'this decision room'}? Its conversation will be deleted.`)) return
                       if (activeDecisionId === decision.id) {
                         startNewDecision()
                       }
@@ -8139,7 +8171,7 @@ function SettingsView({
               <h2>{security.pinHash ? 'Change device PIN' : 'Set a device PIN'}</h2>
             </div>
           </div>
-          <p className="settings-card-copy">A PIN keeps this local Anchor space private when you open it again. It is stored as a one-way digest and never sent anywhere.</p>
+          <p className="settings-card-copy">A PIN is a screen lock: it keeps this Anchor space out of view when you open it again, and pauses after five wrong tries. It does not encrypt your data on this device. It is stored as a one-way digest and never sent anywhere.</p>
           <form className="pin-settings-form" onSubmit={saveDevicePin}>
             <label className="form-field">
               <span>{security.pinHash ? 'New PIN' : 'Device PIN'} <em>4–6 digits</em></span>
@@ -9192,20 +9224,72 @@ interface ModalProps {
   className?: string
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 function Modal({ title, eyebrow, children, onClose, className = '' }: ModalProps) {
+  const titleId = useId()
+  const cardRef = useRef<HTMLDivElement>(null)
+  const pressStartedOnBackdrop = useRef(false)
+
+  // Focus the first field (or the close button) on open, and give focus back on close.
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const card = cardRef.current
+    const firstField = card?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), select:not([disabled])')
+    ;(firstField ?? card?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? card)?.focus()
+    return () => previous?.focus()
+  }, [])
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      // Close only this dialog, not the view behind it.
+      event.stopPropagation()
+      onClose()
+      return
+    }
+    if (event.key !== 'Tab' || !cardRef.current) return
+    const focusable = Array.from(cardRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      .filter((element) => element.offsetParent !== null)
+    if (focusable.length === 0) {
+      event.preventDefault()
+      return
+    }
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
+    <div
+      className="modal-backdrop"
+      // Close only on a full click on the backdrop: a text selection that starts in the form and
+      // ends outside it must not throw the form away.
+      onMouseDown={(event) => { pressStartedOnBackdrop.current = event.target === event.currentTarget }}
+      onClick={(event) => {
+        if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose()
+        pressStartedOnBackdrop.current = false
+      }}
+    >
       <div
+        ref={cardRef}
         className={`modal-card ${className}`.trim()}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
-        onMouseDown={(event) => event.stopPropagation()}
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
       >
         <div className="modal-header">
           <div>
             <p className="eyebrow">{eyebrow}</p>
-            <h2 id="modal-title">{title}</h2>
+            <h2 id={titleId}>{title}</h2>
           </div>
           <button className="icon-button modal-close" type="button" aria-label="Close" onClick={onClose}>
             <X size={18} />
