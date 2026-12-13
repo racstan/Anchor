@@ -120,7 +120,7 @@
 .snap-detail-top h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--text-2xl);
   letter-spacing: -0.03em;
 }
 
@@ -270,7 +270,7 @@
 .snap-record-caption strong {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   letter-spacing: -0.02em;
 }
 
@@ -344,7 +344,7 @@
   min-height: 380px;
   padding: 26px 26px 24px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--radius-2xl);
   background: linear-gradient(180deg, var(--tone-light) 0%, transparent 46%),
     var(--surface);
   box-shadow: var(--shadow-lg);
@@ -426,7 +426,7 @@
 .snap-card-title {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--text-xl);
   line-height: 1.15;
   letter-spacing: -0.03em;
 }
@@ -485,7 +485,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .snap-chip:hover {
@@ -518,7 +518,7 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .snap-intensity-option:hover {
@@ -697,7 +697,7 @@
 
 .snap-row-head strong {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text-base);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1083,7 +1083,7 @@
 .snap-section-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   letter-spacing: -0.02em;
 }
 
@@ -1173,7 +1173,7 @@
 
 .snap-review-view dd {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -1255,7 +1255,7 @@
   width: 60px;
   height: 60px;
   color: var(--plum);
-  border-radius: 18px;
+  border-radius: var(--radius-2xl);
   background: var(--plum-light);
 }
 
@@ -1393,7 +1393,7 @@
   }
 
   .snap-card-title {
-    font-size: 21px;
+    font-size: var(--text-xl);
   }
 
   .snap-recorder {

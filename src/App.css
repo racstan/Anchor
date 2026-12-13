@@ -22,7 +22,7 @@
   --ink-2: #2b2f3a;
   --ink-3: #3e4350;
   --muted: #565b67;
-  --muted-2: #636873;
+  --muted-2: #5f646e;
   --muted-3: #cec7ba;
 
   /* Sidebar follows the theme. */
@@ -74,7 +74,7 @@
   --success: #2f7244;
   --success-soft: #e6f4ea;
   --success-border: #b4dcbf;
-  --warning: #9a5a0b;
+  --warning: #92560a;
   --warning-soft: #fbf0dd;
   --warning-border: #eacb94;
   --danger: #b3362b;
@@ -159,7 +159,7 @@ html[data-theme='dark'] {
   --ink-2: #d5d9e1;
   --ink-3: #bcc2cd;
   --muted: #a6adba;
-  --muted-2: #959ca9;
+  --muted-2: #9ba2ae;
   --muted-3: #3a4252;
   --sidebar: #0a0d12;
   --sidebar-2: #0d1117;
@@ -229,7 +229,7 @@ html[data-theme='dusk'] {
   --ink-2: #e8deef;
   --ink-3: #d4c6de;
   --muted: #bcadc9;
-  --muted-2: #a898b8;
+  --muted-2: #b4a6c2;
   --muted-3: #54476a;
   --sidebar: #100c16;
   --sidebar-2: #171020;
@@ -348,7 +348,7 @@ html[data-theme='dusk'] {
   background: transparent;
   padding: 0;
   cursor: pointer;
-  border-radius: 11px;
+  border-radius: var(--radius-md);
 }
 
 .brand-mark {
@@ -359,7 +359,7 @@ html[data-theme='dusk'] {
   align-items: center;
   justify-content: center;
   color: var(--on-primary);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-active) 100%);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 32%, transparent),
     0 1px 3px color-mix(in srgb, var(--primary) 20%, transparent),
@@ -410,9 +410,9 @@ html[data-theme='dusk'] {
   padding: 0;
   color: var(--sidebar-muted);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .sidebar-toggle:hover {
@@ -473,13 +473,13 @@ html[data-theme='dusk'] {
   gap: 11px;
   padding: 0 10px;
   color: var(--sidebar-muted);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font-size: var(--text-md);
   font-weight: 500;
   letter-spacing: -0.01em;
   text-align: left;
   position: relative;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .nav-item:hover {
@@ -532,8 +532,9 @@ html[data-theme='dusk'] {
 }
 
 .nav-item.active small {
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  /* Primary pulled toward the ink keeps the count at 4.5:1 on the active row in every theme. */
+  color: color-mix(in srgb, var(--primary) 78%, var(--ink));
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .sidebar-rule {
@@ -557,8 +558,8 @@ html[data-theme='dusk'] {
   justify-content: center;
   color: var(--sidebar-muted);
   border: 1px solid transparent;
-  border-radius: 6px;
-  transition: all 150ms ease;
+  border-radius: var(--radius-sm);
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .sidebar-add:hover {
@@ -575,11 +576,11 @@ html[data-theme='dusk'] {
   gap: 10px;
   padding: 0 10px;
   color: var(--sidebar-muted);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: left;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .sidebar-project:hover {
@@ -708,10 +709,10 @@ html[data-theme='dusk'] {
   color: var(--sidebar-text);
   border: 1px solid transparent;
   border-top: 1px solid var(--sidebar-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   font: inherit;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .user-row:hover,
@@ -734,7 +735,7 @@ html[data-theme='dusk'] {
 .avatar {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: var(--text-sm);
   flex: 0 0 auto;
 }
@@ -767,8 +768,8 @@ html[data-theme='dusk'] {
   display: inline-flex;
   padding: 6px;
   color: var(--sidebar-dim);
-  border-radius: 7px;
-  transition: all 150ms ease;
+  border-radius: var(--radius-sm);
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .user-row:hover .user-more {
@@ -826,7 +827,7 @@ html[data-theme='dusk'] {
   padding: 4px 5px;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: inherit;
   font-weight: 500;
@@ -904,7 +905,7 @@ html[data-theme='dusk'] {
   color: var(--muted);
   border: 1px solid var(--line);
   background: var(--surface);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .top-search {
@@ -912,7 +913,7 @@ html[data-theme='dusk'] {
   height: 38px;
   gap: 10px;
   padding: 0 10px 0 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
 }
 
@@ -921,7 +922,7 @@ html[data-theme='dusk'] {
   height: 38px;
   gap: 10px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
 }
 
@@ -963,7 +964,7 @@ html[data-theme='dusk'] {
   padding: 4px 7px;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -981,9 +982,9 @@ html[data-theme='dusk'] {
   padding: 0;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .icon-button:hover {
@@ -1012,7 +1013,7 @@ html[data-theme='dusk'] {
   font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all 160ms ease;
+  transition: transform 160ms ease, opacity 160ms ease, color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   white-space: nowrap;
 }
 
@@ -1152,12 +1153,12 @@ html[data-theme='dusk'] {
   padding: 0;
   cursor: pointer;
   border: 2px solid var(--surface);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08),
     0 0 0 1px var(--line);
   font-size: var(--text-sm);
   font-weight: 700;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .top-avatar:hover {
@@ -1252,7 +1253,7 @@ html[data-theme='dusk'] {
   background: transparent;
   cursor: pointer;
   opacity: 0.65;
-  transition: all 180ms ease;
+  transition: transform 180ms ease, opacity 180ms ease, color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   flex: 0 0 auto;
 }
 
@@ -1300,7 +1301,7 @@ html[data-theme='dusk'] {
 .page-subtitle {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: var(--text-md);
   line-height: 1.5;
   font-weight: 400;
   max-width: 560px;
@@ -1322,7 +1323,7 @@ html[data-theme='dusk'] {
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   font-family: var(--font-sans);
 }
 
@@ -1332,7 +1333,7 @@ html[data-theme='dusk'] {
   padding: 0 16px;
   color: var(--on-primary);
   border: 1px solid var(--primary);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--primary) 0%, var(--primary-hover) 100%);
   box-shadow: var(--shadow-primary);
   position: relative;
@@ -1372,7 +1373,7 @@ html[data-theme='dusk'] {
   padding: 0 14px;
   color: var(--ink-3);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
   font-weight: 600;
@@ -1579,7 +1580,7 @@ html[data-theme='dusk'] {
   font-weight: 500;
   text-decoration: none;
   backdrop-filter: blur(8px);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .spotlight-evidence:hover {
@@ -1704,7 +1705,7 @@ html[data-theme='dusk'] {
   height: 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--on-night) 28%, transparent);
-  transition: all 220ms ease;
+  transition: transform 220ms ease, opacity 220ms ease, color 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .spotlight-pagination span.active {
@@ -1730,7 +1731,7 @@ html[data-theme='dusk'] {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -1871,7 +1872,7 @@ html[data-theme='dusk'] {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .item-action-button:hover {
@@ -1891,7 +1892,7 @@ html[data-theme='dusk'] {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .pin-button:hover {
@@ -1919,7 +1920,7 @@ html[data-theme='dusk'] {
   overflow: hidden;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 16.5px;
+  font-size: var(--text-base);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.3;
@@ -1975,7 +1976,7 @@ html[data-theme='dusk'] {
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .evidence-link:hover {
@@ -2018,7 +2019,7 @@ html[data-theme='dusk'] {
   overflow: hidden;
   padding: 11px 12px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
@@ -2116,7 +2117,7 @@ html[data-theme='dusk'] {
   padding: 0;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
@@ -2162,7 +2163,7 @@ html[data-theme='dusk'] {
 
 .anchor-attachment.compact {
   padding: 7px 8px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 
 .anchor-attachment.compact .anchor-attachment-icon {
@@ -2175,7 +2176,7 @@ html[data-theme='dusk'] {
   gap: 9px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -2434,7 +2435,7 @@ html[data-theme='dusk'] {
 .anchor-detail-copy .chat-rich-text {
   gap: 20px;
   color: var(--ink-2);
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.75;
 }
 
@@ -2447,7 +2448,7 @@ html[data-theme='dusk'] {
 
 .anchor-detail-copy .chat-rich-text h3 {
   margin: 2px 0 -4px;
-  font-size: 21px;
+  font-size: var(--text-xl);
 }
 
 .anchor-detail-no-context {
@@ -2547,7 +2548,7 @@ html[data-theme='dusk'] {
   align-items: center;
   justify-content: center;
   color: var(--primary);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
   border: 1px solid var(--primary-border);
 }
@@ -2610,7 +2611,7 @@ html[data-theme='dusk'] {
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow-xs);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .round-link:hover {
@@ -2633,10 +2634,10 @@ html[data-theme='dusk'] {
   padding: 10px 8px;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .mini-project:hover {
@@ -2652,7 +2653,7 @@ html[data-theme='dusk'] {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
 }
 
@@ -2693,7 +2694,7 @@ html[data-theme='dusk'] {
   color: var(--muted);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: var(--text-xs);
   font-weight: 400;
 }
@@ -2737,7 +2738,7 @@ html[data-theme='dusk'] {
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: center;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .filter-tab:hover {
@@ -2885,7 +2886,7 @@ html[data-theme='dusk'] {
 .intro-count strong {
   color: var(--primary);
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
 }
@@ -2912,7 +2913,7 @@ html[data-theme='dusk'] {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   text-align: left;
-  transition: all 180ms ease;
+  transition: transform 180ms ease, opacity 180ms ease, color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .project-card {
@@ -2973,7 +2974,7 @@ html[data-theme='dusk'] {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .project-card:hover .project-card-arrow {
@@ -2992,7 +2993,7 @@ html[data-theme='dusk'] {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -3155,7 +3156,7 @@ html[data-theme='dusk'] {
 
 .project-hero h1 {
   color: var(--on-night);
-  font-size: 30px;
+  font-size: var(--text-2xl);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
@@ -3275,7 +3276,7 @@ html[data-theme='dusk'] {
   margin: 16px 0 6px;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -3366,7 +3367,7 @@ html[data-theme='dusk'] {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -3394,7 +3395,7 @@ html[data-theme='dusk'] {
   padding: 10px 11px;
   color: var(--ink-3);
   border: 1px solid var(--primary-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -3435,7 +3436,7 @@ html[data-theme='dusk'] {
   padding: 5px 7px;
   color: var(--muted);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -3505,7 +3506,7 @@ html[data-theme='dusk'] {
   width: 100%;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   outline: none;
   background: var(--surface);
   font-size: var(--text-md);
@@ -3574,7 +3575,7 @@ fieldset.form-field {
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -3591,7 +3592,7 @@ fieldset.form-field {
   background: transparent;
   font-size: var(--text-sm);
   font-weight: 600;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .scope-toggle button.selected {
@@ -3643,7 +3644,7 @@ fieldset.form-field {
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1),
     0 0 0 1px rgba(15, 23, 42, 0.06);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .color-option:hover {
@@ -3698,9 +3699,9 @@ fieldset.form-field {
   cursor: pointer;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .pin-toggle:hover {
@@ -3723,9 +3724,9 @@ fieldset.form-field {
   justify-content: center;
   color: var(--on-primary);
   border: 1.5px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   flex: 0 0 auto;
 }
 
@@ -3738,7 +3739,7 @@ fieldset.form-field {
 .fake-checkbox svg {
   opacity: 0;
   transform: scale(0.8);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .pin-toggle input:checked + .fake-checkbox svg {
@@ -3807,7 +3808,7 @@ fieldset.form-field {
   font-weight: 500;
   padding: 8px 10px;
   border-radius: 8px;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .delete-button:hover {
@@ -3997,10 +3998,10 @@ fieldset.form-field {
   padding: 10px 10px;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .search-result:hover,
@@ -4079,7 +4080,7 @@ fieldset.form-field {
 .anchor-item mark {
   padding: 1px 3px;
   color: var(--primary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--primary-light);
   font-weight: 600;
   box-decoration-break: clone;
@@ -4189,7 +4190,7 @@ fieldset.form-field {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .search-suggestions button:hover {
@@ -4295,7 +4296,7 @@ fieldset.form-field {
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .mark-read-button:hover {
@@ -4323,10 +4324,10 @@ fieldset.form-field {
   padding: 11px 10px;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .notification-item:hover {
@@ -4342,7 +4343,7 @@ fieldset.form-field {
   justify-content: center;
   flex: 0 0 auto;
   color: var(--primary);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
   border: 1px solid var(--primary-border);
 }
@@ -4516,7 +4517,7 @@ fieldset.form-field {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -4546,11 +4547,11 @@ fieldset.form-field {
   padding: 0 12px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
   font-size: var(--text-xs);
   font-weight: 600;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .decision-new-room:hover {
@@ -4609,7 +4610,7 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -4621,7 +4622,7 @@ fieldset.form-field {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -4661,12 +4662,12 @@ fieldset.form-field {
   padding: 0 11px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .anchor-import-trigger > span {
@@ -4766,7 +4767,7 @@ fieldset.form-field {
   padding: 3px 5px;
   color: var(--primary);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 700;
@@ -4824,7 +4825,7 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--on-primary);
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
@@ -4895,7 +4896,7 @@ fieldset.form-field {
   overflow-y: auto;
   padding: 9px 10px;
   border: 1px solid var(--primary-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -4930,11 +4931,11 @@ fieldset.form-field {
   padding: 0 12px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
   font-size: var(--text-sm);
   font-weight: 600;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .import-project-button:hover {
@@ -4959,7 +4960,7 @@ fieldset.form-field {
   margin: 14px 0 2px;
   padding: 12px;
   border: 1px solid var(--sage-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sage-light);
 }
 
@@ -5055,7 +5056,7 @@ fieldset.form-field {
   padding: 3px 6px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--primary-light);
 }
 
@@ -5096,7 +5097,7 @@ fieldset.form-field {
   padding: 4px 5px;
   color: var(--muted);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -5120,7 +5121,7 @@ fieldset.form-field {
   margin-top: 16px;
   padding: 12px;
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--warning-soft);
 }
 
@@ -5169,7 +5170,7 @@ fieldset.form-field {
   background: var(--surface);
   font-size: var(--text-xs);
   font-weight: 600;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .decision-connection-note button:hover {
@@ -5203,7 +5204,7 @@ fieldset.form-field {
   padding: 10px 12px;
   color: var(--danger);
   border: 1px solid var(--danger-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--danger-soft);
   font-size: var(--text-xs);
   line-height: 1.5;
@@ -5226,9 +5227,9 @@ fieldset.form-field {
 .decision-history-item-wrap {
   display: flex;
   align-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
   position: relative;
 }
 
@@ -5251,7 +5252,7 @@ fieldset.form-field {
   font-size: var(--text-xs);
   font-weight: 500;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
   cursor: pointer;
 }
 
@@ -5276,10 +5277,10 @@ fieldset.form-field {
   margin-right: 6px;
   color: var(--muted-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   opacity: 0;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   flex: 0 0 auto;
 }
 
@@ -5339,7 +5340,7 @@ fieldset.form-field {
   justify-content: center;
   flex: 0 0 auto;
   color: var(--on-primary);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--primary) 0%, var(--sky) 100%);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 22%, transparent);
 }
@@ -5405,7 +5406,7 @@ fieldset.form-field {
   font-size: var(--text-xs);
   font-weight: 500;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .connection-pill:hover {
@@ -5539,7 +5540,7 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -5580,7 +5581,7 @@ fieldset.form-field {
   padding: 0;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   opacity: 0;
   transition: opacity 150ms ease, color 150ms ease, background 150ms ease, border-color 150ms ease;
@@ -5697,12 +5698,12 @@ fieldset.form-field {
   padding: 11px 12px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   outline: none;
   background: var(--surface-2);
   font-size: var(--text-sm);
   line-height: 1.5;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .chat-composer textarea::placeholder {
@@ -5755,10 +5756,10 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--on-primary);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
   box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 22%, transparent);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .send-button:hover {
@@ -5922,7 +5923,7 @@ fieldset.form-field {
   margin: 4px 0 -2px;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -5961,7 +5962,7 @@ fieldset.form-field {
   margin-top: 3px;
   color: var(--on-primary);
   border: 1px solid var(--primary);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--primary);
   font-size: var(--text-xs);
   line-height: 1;
@@ -6013,7 +6014,7 @@ fieldset.form-field {
   padding: 2px 6px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--primary-light);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -6119,7 +6120,7 @@ fieldset.form-field {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .brief-collapse-toggle:hover {
@@ -6194,7 +6195,7 @@ fieldset.form-field {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .history-collapse-toggle:hover {
@@ -6401,7 +6402,7 @@ fieldset.form-field {
   height: 22px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--primary-light);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -6439,7 +6440,7 @@ fieldset.form-field {
   background: var(--primary-light);
   font-size: var(--text-xs);
   font-weight: 700;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .walkthrough-action-button:hover {
@@ -6493,7 +6494,7 @@ fieldset.form-field {
   justify-content: center;
   flex: 0 0 auto;
   color: var(--on-primary);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--primary) 0%, var(--sky) 100%);
 }
 
@@ -6524,9 +6525,9 @@ fieldset.form-field {
   padding: 0;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .walkthrough-ai-collapse:hover {
@@ -6645,7 +6646,7 @@ fieldset.form-field {
   padding: 10px 48px 10px 11px;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   outline: 0;
   background: var(--surface-2);
   font-size: var(--text-sm);
@@ -6686,7 +6687,7 @@ fieldset.form-field {
   font-size: var(--text-xs);
   line-height: 1.2;
   text-align: left;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .walkthrough-quick-question:hover:not(:disabled) {
@@ -6725,7 +6726,7 @@ fieldset.form-field {
   padding: 4px 7px;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -6872,7 +6873,7 @@ fieldset.form-field {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .notes-sidebar-toggle:hover {
@@ -6909,7 +6910,7 @@ fieldset.form-field {
   height: 36px;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -6949,7 +6950,7 @@ fieldset.form-field {
   padding: 11px 10px;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
 }
@@ -7140,7 +7141,7 @@ fieldset.form-field {
 .journal-day-list-heading strong {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 
 .journal-weekdays,
@@ -7167,7 +7168,7 @@ fieldset.form-field {
   padding: 0;
   color: var(--ink-2);
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -7248,7 +7249,7 @@ fieldset.form-field {
   padding: 0;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -7305,7 +7306,7 @@ fieldset.form-field {
   }
 
   .journal-day {
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
   }
 
   .journal-day-list {
@@ -7527,7 +7528,7 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--primary-light);
 }
 
@@ -7615,7 +7616,7 @@ fieldset.form-field {
   font-family: var(--font-mono);
   background: var(--surface);
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
 }
 
@@ -7720,7 +7721,7 @@ fieldset.form-field {
   padding: 7px 10px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
@@ -7963,7 +7964,7 @@ fieldset.form-field {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .philosophy-shuffle-btn:hover {
@@ -8000,7 +8001,7 @@ fieldset.form-field {
 }
 
 .philosophy-author-info strong {
-  font-size: 15.5px;
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--ink);
 }
@@ -8047,7 +8048,7 @@ fieldset.form-field {
 
 .stat-number {
   font-family: var(--font-mono, monospace);
-  font-size: 26px;
+  font-size: var(--text-2xl);
   font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.02em;
@@ -8084,7 +8085,7 @@ fieldset.form-field {
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .category-pill:hover {
@@ -8159,7 +8160,7 @@ fieldset.form-field {
   color: var(--primary, var(--ai));
   background: color-mix(in srgb, var(--plum) 10%, transparent);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .anchor-mini-btn {
@@ -8172,9 +8173,9 @@ fieldset.form-field {
   font-size: var(--text-xs);
   font-weight: 600;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .anchor-mini-btn:hover {
@@ -8185,7 +8186,7 @@ fieldset.form-field {
 
 .philosophy-card-quote {
   font-family: var(--font-display, serif);
-  font-size: 15.5px;
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--ink);
   margin: 0;
@@ -8234,7 +8235,7 @@ fieldset.form-field {
 
 .update-platform-badge strong {
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--text-base);
   color: var(--ink);
   font-weight: 700;
 }
@@ -8398,7 +8399,7 @@ fieldset.form-field {
   place-items: center;
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -8469,7 +8470,7 @@ fieldset.form-field {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   letter-spacing: -0.025em;
 }
 
@@ -8537,7 +8538,7 @@ fieldset.form-field {
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -8688,7 +8689,7 @@ fieldset.form-field {
   font-family: var(--font-mono);
   background: var(--surface-2);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
 }
 
@@ -8767,7 +8768,7 @@ fieldset.form-field {
   padding: 10px 12px;
   color: var(--danger);
   border: 1px solid var(--danger-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--danger-soft);
   font-size: var(--text-xs);
   line-height: 1.45;
@@ -8787,7 +8788,7 @@ fieldset.form-field {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -8848,11 +8849,11 @@ fieldset.form-field {
   padding: 4px 8px;
   color: var(--primary);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 600;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .secret-input-wrap button:hover {
@@ -8896,7 +8897,7 @@ fieldset.form-field {
   background: var(--primary-light);
   font-size: var(--text-xs);
   font-weight: 600;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .refresh-models-button:hover {
@@ -8927,11 +8928,11 @@ fieldset.form-field {
   padding: 0 12px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   outline: none;
   background: var(--surface);
   font-size: var(--text-md);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .manual-model-input:focus {
@@ -8959,7 +8960,7 @@ fieldset.form-field {
   padding: 9px 11px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   cursor: pointer;
 }
@@ -9025,7 +9026,7 @@ fieldset.form-field {
   min-height: 58px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   cursor: pointer;
 }
@@ -9058,7 +9059,7 @@ fieldset.form-field {
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -9081,7 +9082,7 @@ fieldset.form-field {
   min-height: 30px;
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
   font-family: var(--font-mono);
@@ -9180,7 +9181,7 @@ fieldset.form-field {
   background: transparent;
   font-size: var(--text-sm);
   font-weight: 600;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .theme-choice.theme-choice-four {
@@ -9205,7 +9206,7 @@ fieldset.form-field {
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -9213,7 +9214,7 @@ fieldset.form-field {
 .profile-preview .avatar {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .profile-preview > div {
@@ -9285,7 +9286,7 @@ fieldset.form-field {
   margin-top: 14px;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   display: grid;
   gap: 6px;
@@ -9371,7 +9372,7 @@ fieldset.form-field {
 .onboarding-brand .brand-mark {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .onboarding-symbol {
@@ -9447,7 +9448,7 @@ fieldset.form-field {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-2);
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .onboarding-choice:hover {
@@ -9469,7 +9470,7 @@ fieldset.form-field {
   border: 1.5px solid var(--line-strong);
   border-radius: 50%;
   position: relative;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .onboarding-choice.selected .onboarding-choice-mark {
@@ -9596,7 +9597,7 @@ fieldset.form-field {
   background: transparent;
   font-size: var(--text-xs);
   font-weight: 500;
-  transition: all 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .pin-reset-button:hover {
@@ -10281,7 +10282,7 @@ fieldset.form-field {
   }
 
   .anchor-detail-copy {
-    font-size: 15px;
+    font-size: var(--text-base);
     line-height: 1.65;
   }
 
@@ -10338,7 +10339,7 @@ fieldset.form-field {
   }
 
   .project-hero h1 {
-    font-size: 26px;
+    font-size: var(--text-2xl);
   }
 
   .project-summary-row {
@@ -10379,11 +10380,11 @@ fieldset.form-field {
     gap: 3px;
     color: var(--muted);
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     font-size: var(--text-xs);
     font-weight: 500;
-    transition: all 120ms ease;
+    transition: transform 120ms ease, opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
   }
 
   .mobile-nav-item.active {
@@ -10650,7 +10651,7 @@ fieldset.form-field {
 
   .spotlight-card blockquote {
     margin-top: 20px;
-    font-size: 26px;
+    font-size: var(--text-2xl);
   }
 
   .spotlight-bottom {
@@ -10663,7 +10664,7 @@ fieldset.form-field {
   }
 
   .anchor-item h3 {
-    font-size: 15.5px;
+    font-size: var(--text-base);
   }
 
   .form-row {
@@ -10806,7 +10807,7 @@ fieldset.form-field {
   overflow: hidden;
   padding: 3px 6px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
 
@@ -10826,9 +10827,9 @@ fieldset.form-field {
   padding: 0;
   color: var(--muted-2);
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .entity-id-copy:hover,
@@ -10918,7 +10919,7 @@ fieldset.form-field {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .project-card-edit:hover {
@@ -11079,7 +11080,7 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--ai);
   border: 1px solid color-mix(in srgb, var(--ai) 24%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--ai-light);
 }
 
@@ -11092,7 +11093,7 @@ fieldset.form-field {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -11239,7 +11240,7 @@ fieldset.form-field {
 .ai-context-raw > summary::after {
   content: '⌄';
   color: var(--muted-2);
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1;
   transition: transform 160ms ease;
 }
@@ -11492,7 +11493,7 @@ fieldset.form-field {
   min-width: 0;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
@@ -11553,9 +11554,9 @@ fieldset.form-field {
   justify-content: center;
   color: var(--on-primary);
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .ai-agent-change-select input:checked + .ai-agent-checkbox {
@@ -11578,7 +11579,7 @@ fieldset.form-field {
   gap: 4px;
   flex: 0 0 auto;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -11635,7 +11636,7 @@ fieldset.form-field {
   min-width: 0;
   padding: 5px 7px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   line-height: 1.4;
   white-space: pre-wrap;
@@ -11712,7 +11713,7 @@ fieldset.form-field {
   justify-content: center;
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 700;
 }
@@ -11750,7 +11751,7 @@ fieldset.form-field {
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .ai-quick-prompt:hover {
@@ -11843,7 +11844,7 @@ fieldset.form-field {
   padding: 0 11px;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   outline: none;
   background: var(--surface);
   font-size: var(--text-sm);
@@ -11868,9 +11869,9 @@ fieldset.form-field {
   flex: 0 0 auto;
   color: var(--on-primary);
   border: 1px solid var(--primary);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--primary);
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .ai-send-button:hover:not(:disabled) {
@@ -11940,7 +11941,7 @@ fieldset.form-field {
   background: var(--primary-light);
   font-size: var(--text-xs);
   font-weight: 700;
-  transition: all 140ms ease;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .ai-writer-button:hover:not(:disabled) {
@@ -12194,14 +12195,13 @@ fieldset.form-field {
   margin-left: 0.4rem;
   padding: 0.05rem 0.45rem;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  border-radius: 999px;
-  font-size: 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   line-height: 1.5;
   text-transform: uppercase;
   vertical-align: middle;
-  opacity: 0.75;
 }
 
 .plan-card {
@@ -12217,10 +12217,9 @@ fieldset.form-field {
 .plan-current span,
 .plan-note {
   margin: 0;
-  color: var(--muted, inherit);
-  font-size: 0.88rem;
+  color: var(--muted);
+  font-size: var(--text-md);
   line-height: 1.5;
-  opacity: 0.85;
 }
 
 .plan-key-row {
@@ -12232,8 +12231,8 @@ fieldset.form-field {
 }
 
 .plan-key {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.88rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
 }
 
 .plan-key-form {
@@ -12268,8 +12267,8 @@ fieldset.form-field {
 }
 
 .plan-link span {
-  font-size: 0.82rem;
-  opacity: 0.75;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .plan-explainer {
