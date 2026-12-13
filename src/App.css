@@ -1173,6 +1173,30 @@ html[data-theme='dusk'] {
   display: none;
 }
 
+/* Skip link: hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  color: var(--on-primary);
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--motion-fast) ease;
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
 /* ---------- Page ---------- */
 .page-content {
   width: 100%;
@@ -3980,7 +4004,9 @@ fieldset.form-field {
 }
 
 .search-result:hover,
-.search-quick-item:hover {
+.search-quick-item:hover,
+.search-result.is-active,
+.search-quick-item.is-active {
   color: var(--ink-2);
   background: var(--surface-2);
   border-color: var(--line);

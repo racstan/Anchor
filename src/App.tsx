@@ -1098,6 +1098,8 @@ function AnchorApp() {
   const [activeAnchorId, setActiveAnchorId] = useState<string | undefined>(() => initialRoute.anchorId)
   const [listFilter, setListFilter] = useState<AnchorFilter>(() => initialRoute.filter ?? (initialRoute.view === 'global' ? 'global' : 'all'))
   const [query, setQuery] = useState('')
+  const [searchActiveIndex, setSearchActiveIndex] = useState(-1)
+  const searchListboxId = useId()
   const [spotlightAnchorId, setSpotlightAnchorId] = useState<string | undefined>(() => getInitialSpotlightId())
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
     readStoredBoolean(SIDEBAR_STORAGE_KEY, false),
@@ -2715,6 +2717,29 @@ function AnchorApp() {
     )
   }
 
+  // The top search is a combobox: arrow keys move through the options, Enter opens one.
+  const searchOptions = searchPaletteOpen ? searchPaletteOptions(state.anchors, state.projects, query) : []
+  const activeSearchOption = searchActiveIndex >= 0 ? searchOptions[searchActiveIndex] : undefined
+
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setSearchPaletteOpen(true)
+      if (searchOptions.length === 0) return
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setSearchActiveIndex((index) => (index < 0 ? (step > 0 ? 0 : searchOptions.length - 1) : (index + step + searchOptions.length) % searchOptions.length))
+    } else if (event.key === 'Enter' && activeSearchOption) {
+      event.preventDefault()
+      setSearchPaletteOpen(false)
+      openSearchResult(activeSearchOption)
+    } else if (event.key === 'Escape' && query) {
+      // First Escape clears the field; the next one closes the results.
+      event.stopPropagation()
+      setQuery('')
+      setSearchActiveIndex(-1)
+    }
+  }
+
   const openSearchResult = (anchor: Anchor) => {
     openAnchorDetail(
       anchor,
@@ -3301,6 +3326,17 @@ function AnchorApp() {
 
   return (
     <div className={`anchor-app ${themeClassNames(shownTheme)} ${isAndroidNative ? 'native-android' : ''}`}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          // Focus the page without a hash change, which the router would read as navigation.
+          event.preventDefault()
+          document.getElementById('main-content')?.focus()
+        }}
+      >
+        Skip to content
+      </a>
       <aside ref={sidebarRef} id="app-sidebar" className={`sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
           <button
@@ -3528,8 +3564,17 @@ function AnchorApp() {
                 <Search size={16} />
                 <input
                   ref={topSearchRef}
+                  role="combobox"
+                  aria-expanded={searchPaletteOpen}
+                  aria-controls={searchListboxId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={activeSearchOption ? `${searchListboxId}-${activeSearchOption.id}` : undefined}
+                  onKeyDown={handleSearchKeyDown}
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setSearchActiveIndex(-1)
+                  }}
                   onFocus={() => {
                     setSearchPaletteOpen(true)
                     if (activeView === 'home') {
@@ -3546,10 +3591,15 @@ function AnchorApp() {
               </label>
               {searchPaletteOpen && (
                 <SearchPalette
-                  anchors={state.anchors}
+                  listboxId={searchListboxId}
+                  options={searchOptions}
+                  activeId={activeSearchOption?.id}
                   projects={state.projects}
                   query={query}
-                  onQueryChange={setQuery}
+                  onQueryChange={(next) => {
+                    setQuery(next)
+                    setSearchActiveIndex(-1)
+                  }}
                   onSelect={openSearchResult}
                 />
               )}
@@ -3636,7 +3686,7 @@ function AnchorApp() {
           </div>
         </header>
 
-        <main className={`page-content ${isDecisionRoute ? 'decision-page-content' : ''}`}>{pageContent}</main>
+        <main id="main-content" tabIndex={-1} className={`page-content ${isDecisionRoute ? 'decision-page-content' : ''}`}>{pageContent}</main>
 
         <nav className="mobile-nav" aria-label="Mobile navigation">
           <MobileNavItem icon={Sunrise} label="Today" active={activeView === 'home' && !activeProjectId} onClick={() => navigate('home')} />
@@ -3867,21 +3917,36 @@ function HighlightedText({ value, query }: HighlightedTextProps) {
 }
 
 interface SearchPaletteProps {
-  anchors: Anchor[]
+  listboxId: string
+  options: Anchor[]
+  activeId?: string
   projects: Project[]
   query: string
   onQueryChange: (query: string) => void
   onSelect: (anchor: Anchor) => void
 }
 
-function SearchPalette({ anchors, projects, query, onQueryChange, onSelect }: SearchPaletteProps) {
+/** What the top search lists: matches for a query, or the pinned anchors when it is empty. */
+function searchPaletteOptions(anchors: Anchor[], projects: Project[], query: string) {
+  return query.trim()
+    ? filterAnchors(anchors, 'all', undefined, query, projects).slice(0, 6)
+    : anchors.filter((anchor) => anchor.pinned).slice(0, 3)
+}
+
+function SearchPalette({ listboxId, options, activeId, projects, query, onQueryChange, onSelect }: SearchPaletteProps) {
   const hasQuery = query.trim().length > 0
-  const results = filterAnchors(anchors, 'all', undefined, query, projects).slice(0, 6)
-  const quickAnchors = anchors.filter((anchor) => anchor.pinned).slice(0, 3)
+  const results = hasQuery ? options : []
+  const quickAnchors = hasQuery ? [] : options
   const suggestions = ['patience', 'strategy', 'energy']
+  const optionProps = (anchor: Anchor) => ({
+    id: `${listboxId}-${anchor.id}`,
+    role: 'option',
+    'aria-selected': activeId === anchor.id,
+    tabIndex: -1,
+  })
 
   return (
-    <div className="search-palette" role="dialog" aria-label="Anchor search">
+    <div className="search-palette">
       <div className="search-palette-header">
         <span>
           <Search size={14} />
@@ -3891,12 +3956,12 @@ function SearchPalette({ anchors, projects, query, onQueryChange, onSelect }: Se
       </div>
       {hasQuery ? (
         results.length > 0 ? (
-          <div className="search-results">
+          <div className="search-results" role="listbox" id={listboxId} aria-label="Matching anchors">
             {results.map((anchor) => {
               const project = getProject(projects, anchor.projectId)
 
               return (
-                <button className="search-result" type="button" key={anchor.id} onClick={() => onSelect(anchor)}>
+                <button className={`search-result ${activeId === anchor.id ? 'is-active' : ''}`} type="button" key={anchor.id} {...optionProps(anchor)} onClick={() => onSelect(anchor)}>
                   <span className={`search-result-mark ${anchor.color}`} />
                   <span className="search-result-copy">
                     <strong><HighlightedText value={anchor.title} query={query} /></strong>
@@ -3939,10 +4004,10 @@ function SearchPalette({ anchors, projects, query, onQueryChange, onSelect }: Se
             ))}
           </div>
           {quickAnchors.length > 0 && (
-            <div className="search-quick-list">
-              <span className="search-quick-label">Keep close</span>
+            <div className="search-quick-list" role="listbox" id={listboxId} aria-label="Keep close">
+              <span className="search-quick-label" aria-hidden="true">Keep close</span>
               {quickAnchors.map((anchor) => (
-                <button className="search-quick-item" type="button" key={anchor.id} onClick={() => onSelect(anchor)}>
+                <button className={`search-quick-item ${activeId === anchor.id ? 'is-active' : ''}`} type="button" key={anchor.id} {...optionProps(anchor)} onClick={() => onSelect(anchor)}>
                   <span className={`search-result-mark ${anchor.color}`} />
                   <span className="search-quick-item-copy"><strong>{anchor.title}</strong><small>{anchorReference(anchor, projects)}</small></span>
                   <ChevronRight size={13} />
