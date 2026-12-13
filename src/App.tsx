@@ -8741,7 +8741,7 @@ function SettingsView({
             </div>
           </div>
           <p className="settings-card-copy">
-            Sync seamlessly between openSUSE Tumbleweed, Windows, macOS, Android phones, and tablets using Dropbox or WebDAV.
+            Keep your computers, phones and tablets in step through Dropbox or your own WebDAV server.
           </p>
           {!plan.plus && (
             <p className="plan-note">

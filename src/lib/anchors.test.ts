@@ -46,12 +46,12 @@ const anchors: Anchor[] = [
   },
 ]
 
-describe('Six paths of Rachit starter project', () => {
+describe('Six paths starter project', () => {
   it('includes the project with all six path anchors', () => {
     const paths = initialState.projects.find((project) => project.id === 'six-paths-of-rachit')
     const pathAnchors = initialState.anchors.filter((anchor) => anchor.projectId === 'six-paths-of-rachit')
 
-    expect(paths?.name).toBe('six paths of Rachit')
+    expect(paths?.name).toBe('Six paths')
     expect(pathAnchors).toHaveLength(6)
     expect(pathAnchors.map((anchor) => anchor.title)).toEqual([
       'Path 1: The Path of Existence',
@@ -167,5 +167,15 @@ describe('withoutDeletionRecord', () => {
     expect(withoutDeletionRecord(deleted, 'a')).toEqual({ b: '2026-12-02T00:00:00.000Z' })
     expect(deleted).toHaveProperty('a')
     expect(withoutDeletionRecord(undefined, 'a')).toEqual({})
+  })
+})
+
+describe('example workspace', () => {
+  it('seeds one note, one journal entry and one decision that survive normalising', () => {
+    const state = normalizeAnchorState(JSON.parse(JSON.stringify(initialState)))
+    expect(state.notes).toHaveLength(1)
+    expect(state.journals).toHaveLength(1)
+    expect(state.decisions).toHaveLength(1)
+    expect(state.decisions[0].anchorIds?.every((id) => state.anchors.some((anchor) => anchor.id === id))).toBe(true)
   })
 })
