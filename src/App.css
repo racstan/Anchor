@@ -11181,6 +11181,23 @@ fieldset.form-field {
   color: var(--muted);
 }
 
+@media (max-width: 700px) {
+  /* One line on phones: the title and the Connect link; the hint goes. */
+  .ai-connect-row p span {
+    display: none;
+  }
+
+  .ai-connect-row p strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ai-connect-row p {
+    flex-wrap: nowrap;
+  }
+}
+
 .ai-ready-label {
   gap: 6px;
   flex: 0 0 auto;
