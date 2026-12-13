@@ -5231,6 +5231,22 @@ interface AIInsightCardProps {
   className?: string
 }
 
+/** An AI card folded to one line while no AI provider is connected. */
+function AIConnectRow({ className, title, onConnect, onExpand }: { className: string; title: string; onConnect: () => void; onExpand: () => void }) {
+  return (
+    <section className={`ai-connect-row ${className}`.trim()} aria-label={title}>
+      <span className="ai-insight-icon" aria-hidden="true"><Sparkles size={15} /></span>
+      <p><strong>{title}</strong><span>Connect an AI provider to use this.</span></p>
+      <button className="text-button ai-connect-link" type="button" onClick={onConnect}>
+        Connect AI <ArrowUpRight size={13} />
+      </button>
+      <button className="icon-button ai-collapse-button" type="button" aria-label={`Show ${title}`} title="Show the full card" onClick={onExpand}>
+        <ChevronDown size={15} />
+      </button>
+    </section>
+  )
+}
+
 function AIInsightCard({
   eyebrow,
   title,
@@ -5241,6 +5257,8 @@ function AIInsightCard({
   onOpenSettings,
   className = '',
 }: AIInsightCardProps) {
+  // With no AI connected the card is a one-line row until the person opens it (remembered per card).
+  const [expandedWithoutAI, setExpandedWithoutAI] = useStoredBoolean(`anchor-ai-card-${className || 'insight'}-expanded-v1`, false)
   const [answer, setAnswer] = useState<string>()
   const [question, setQuestion] = useState('')
   const [isThinking, setIsThinking] = useState(false)
@@ -5301,6 +5319,10 @@ function AIInsightCard({
     void askAnchor(question)
   }
 
+  if (!isAIReady(settings) && !expandedWithoutAI) {
+    return <AIConnectRow className={className} title={title} onConnect={onOpenSettings} onExpand={() => setExpandedWithoutAI(true)} />
+  }
+
   return (
     <section className={`ai-insight-card ${className}`.trim()}>
       <div className="ai-insight-header">
@@ -5312,9 +5334,14 @@ function AIInsightCard({
           </div>
         </div>
         {!isAIReady(settings) ? (
-          <button className="text-button ai-connect-link" type="button" onClick={onOpenSettings}>
-            Connect AI <ArrowUpRight size={13} />
-          </button>
+          <span className="ai-connect-actions">
+            <button className="text-button ai-connect-link" type="button" onClick={onOpenSettings}>
+              Connect AI <ArrowUpRight size={13} />
+            </button>
+            <button className="icon-button ai-collapse-button" type="button" aria-label="Collapse to one line" title="Collapse to one line" onClick={() => setExpandedWithoutAI(false)}>
+              <ChevronUp size={15} />
+            </button>
+          </span>
         ) : (
           <span className="ai-ready-label"><span /> Ready when you are</span>
         )}
@@ -5526,6 +5553,7 @@ function AnchorAgentCard({
   onOpenSettings,
   onApplyChanges,
 }: AnchorAgentCardProps) {
+  const [expandedWithoutAI, setExpandedWithoutAI] = useStoredBoolean('anchor-ai-card-anchors-expanded-v1', false)
   const [answer, setAnswer] = useState<string>()
   const [question, setQuestion] = useState('')
   const [plan, setPlan] = useState<AnchorAgentPlan>()
@@ -5620,6 +5648,10 @@ function AnchorAgentCard({
       : [...currentIndexes, index])
   }
 
+  if (!ready && !expandedWithoutAI) {
+    return <AIConnectRow className="anchors-ai-card" title="Let Anchor work on your workspace" onConnect={onOpenSettings} onExpand={() => setExpandedWithoutAI(true)} />
+  }
+
   return (
     <section className="ai-insight-card anchors-ai-card">
       <div className="ai-insight-header">
@@ -5631,9 +5663,14 @@ function AnchorAgentCard({
           </div>
         </div>
         {!ready ? (
-          <button className="text-button ai-connect-link" type="button" onClick={onOpenSettings}>
-            Connect AI <ArrowUpRight size={13} />
-          </button>
+          <span className="ai-connect-actions">
+            <button className="text-button ai-connect-link" type="button" onClick={onOpenSettings}>
+              Connect AI <ArrowUpRight size={13} />
+            </button>
+            <button className="icon-button ai-collapse-button" type="button" aria-label="Collapse to one line" title="Collapse to one line" onClick={() => setExpandedWithoutAI(false)}>
+              <ChevronUp size={15} />
+            </button>
+          </span>
         ) : (
           <span className="ai-agent-badge"><WandSparkles size={12} /> Agent ready</span>
         )}

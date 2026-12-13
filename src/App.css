@@ -11111,6 +11111,54 @@ fieldset.form-field {
   color: var(--primary);
 }
 
+.ai-connect-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.ai-collapse-button {
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+
+/* An AI card folded to one line while no provider is connected. */
+.ai-connect-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.ai-connect-row .ai-insight-icon {
+  flex: 0 0 auto;
+}
+
+.ai-connect-row p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ai-connect-row p strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.ai-connect-row p span {
+  color: var(--muted);
+}
+
 .ai-ready-label {
   gap: 6px;
   flex: 0 0 auto;
