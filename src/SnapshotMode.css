@@ -1426,3 +1426,10 @@
     min-height: var(--touch-target);
   }
 }
+
+/* Narrow phones: the three tabs need the room, so the decorative mark steps aside beside them. */
+@media (max-width: 420px) {
+  .snap-topbar .snap-brand:has(+ .snap-nav) {
+    display: none;
+  }
+}
