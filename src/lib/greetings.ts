@@ -55,7 +55,7 @@ const GREETING_TEMPLATES: Record<TimeOfDay, string[]> = {
     'Warm morning wishes, {name}',
     'Starting from center, {name}',
     'A clean slate this morning, {name}',
-    'Anchor down, day begins, {name}',
+    'Anchored for the day, {name}',
     'Clear mind, calm harbor, {name}',
     'Morning breeze, steady focus, {name}',
     'Welcome to today, {name}',
