@@ -985,6 +985,7 @@ function PinLockView({ theme, name, onUnlock, onReset }: PinLockViewProps) {
 
     const waitSeconds = Math.ceil((readPinAttempts().lockedUntil - Date.now()) / 1000)
     if (waitSeconds > 0) {
+      setPin('')
       setError(`Too many wrong PINs. Try again in ${formatWait(waitSeconds)}.`)
       return
     }
