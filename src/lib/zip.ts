@@ -99,15 +99,39 @@ export function createZip(entries: ZipEntry[]): Uint8Array {
   return out
 }
 
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+/** Largest total size a ZIP may unpack to. Stops a tiny "ZIP bomb" from filling memory. */
+export const MAX_ZIP_UNPACKED_BYTES = 1024 * 1024 * 1024
+
+const TOO_LARGE = 'This ZIP unpacks to more than Anchor can import at once.'
+
+async function inflateRaw(data: Uint8Array, budget: number): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('This ZIP is compressed in a way this device cannot open.')
   }
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
+  const reader = stream.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > budget) {
+      await reader.cancel()
+      throw new Error(TOO_LARGE)
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return out
 }
 
-export async function readZip(data: Uint8Array): Promise<ZipEntry[]> {
+export async function readZip(data: Uint8Array, maxUnpackedBytes: number = MAX_ZIP_UNPACKED_BYTES): Promise<ZipEntry[]> {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   let endOffset = -1
   for (let i = data.length - 22; i >= Math.max(0, data.length - 22 - 0xffff); i -= 1) {
@@ -122,6 +146,7 @@ export async function readZip(data: Uint8Array): Promise<ZipEntry[]> {
   let position = view.getUint32(endOffset + 16, true)
   const decoder = new TextDecoder()
   const entries: ZipEntry[] = []
+  let unpacked = 0
 
   for (let n = 0; n < count; n += 1) {
     if (view.getUint32(position, true) !== 0x02014b50) throw new Error('This ZIP archive is damaged.')
@@ -138,9 +163,14 @@ export async function readZip(data: Uint8Array): Promise<ZipEntry[]> {
     if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('This ZIP archive is damaged.')
     const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true)
     const raw = data.subarray(start, start + compressedSize)
-    if (method === 0) entries.push({ name, data: raw })
-    else if (method === 8) entries.push({ name, data: await inflateRaw(raw) })
+    const budget = maxUnpackedBytes - unpacked
+    let entryData: Uint8Array
+    if (method === 0) entryData = raw
+    else if (method === 8) entryData = await inflateRaw(raw, budget)
     else throw new Error('This ZIP archive uses a compression method Anchor cannot open.')
+    if (entryData.byteLength > budget) throw new Error(TOO_LARGE)
+    unpacked += entryData.byteLength
+    entries.push({ name, data: entryData })
   }
   return entries
 }

@@ -171,3 +171,10 @@ html.theme-switching *::after {
 .crash-actions button {
   min-height: 44px;
 }
+
+/* Blank canvas while Vibe or Snapshot mode loads (they are separate chunks). */
+.mode-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--canvas);
+}
