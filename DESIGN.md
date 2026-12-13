@@ -1,5 +1,5 @@
 ---
-# Source: racstan/design-md designs/product/anchor/DESIGN.md at commit 885b834 (2026-12-12). Edit it there, then copy it here.
+# Source: racstan/design-md designs/product/anchor/DESIGN.md at commit 00418e7 (2026-12-13). Edit it there, then copy it here.
 # Anchor: a calm, local-first harbour for ideas, principles and decisions. NertiaKit's structure
 # (spacing, radii, 44px targets, collapsible remembered sidebar, light/dark groups) with Notion's warm
 # paper neutrals and Kalpadruma's ink, and Anchor's own harbour indigo. Dusk is a third, optional
@@ -21,7 +21,7 @@ colors:
     text: "#1A1D26"            # --ink
     text-2: "#2B2F3A"          # --ink-2: secondary headings
     text-muted: "#565B67"      # --muted: descriptions, meta
-    text-subtle: "#646974"     # --muted-2: timestamps, counts; still 4.5:1 on every surface
+    text-subtle: "#5F646E"     # --muted-2: timestamps, counts; 4.5:1 on every surface, primary-soft included
     primary: "#3B47C4"         # harbour indigo: actions, focus, the current place
     primary-hover: "#323DAE"
     on-primary: "#FFFFFF"
@@ -29,7 +29,7 @@ colors:
     ring: "#3B47C4"
     ai: "#6D3BC9"
     success: "#2F7244"
-    warning: "#9A5A0B"
+    warning: "#92560A"         # 4.5:1 on primary-soft too
     danger: "#B3362B"
     accent-sage: "#0F7069"     # the five accent colours users pick for anchors and projects
     accent-sky: "#0A6496"
@@ -48,7 +48,7 @@ colors:
     text: "#ECEEF3"
     text-2: "#D5D9E1"
     text-muted: "#A6ADBA"
-    text-subtle: "#959CA9"
+    text-subtle: "#9BA2AE"     # 4.5:1 on primary-soft
     primary: "#9AA6FF"
     primary-hover: "#B0B9FF"
     on-primary: "#0D1016"      # dark text on the light indigo (8.4:1)
@@ -76,7 +76,7 @@ colors:
     text: "#FBF7FF"
     text-2: "#E8DEEF"
     text-muted: "#BCADC9"
-    text-subtle: "#A898B8"
+    text-subtle: "#B4A6C2"     # 4.5:1 on primary-soft
     primary: "#BBA6FF"
     primary-hover: "#CBBAFF"
     on-primary: "#15131C"      # was white on violet (2.7:1); dark text now (8.8:1)
@@ -192,15 +192,25 @@ over a dimmed backdrop. Dark and Dusk use darker, stronger shadows and rely on t
   least 44px tall on touch, 36px with a 44px hit area on desktop pointers.
 - **Icon buttons**: 44×44 hit area, 18px lucide icon, accessible name and title.
 - **Theme menu**: an icon button showing the current choice (monitor = System, sun = Light,
-  moon = Dark, sunset = Dusk) that opens a small menu with a check on the current one. Dusk shows a
+  moon = Dark, moon with stars = Dusk) that opens a small menu with a check on the current one. Dusk shows a
   Plus badge when it is locked. Settings → Appearance shows the same choices as a segmented control.
 - **Inputs**: `surface` fill, `border-control` outline, `primary` ring on focus.
 - **Chips and tags**: `surface-3` or the accent's soft tint, `xs`/`sm` semibold text in the
   accent's text colour.
 - **Focus**: every focusable element shows a 2px `ring` outline with 2px offset on
   `:focus-visible`. Never remove an outline without putting this ring in its place.
+- **Confirm dialog**: one shared dialog for every "are you sure" (never the browser's
+  `confirm`): the page behind is inert, focus starts on Cancel, Escape cancels, and the confirm
+  button is filled `danger` for deletes and resets. A delete that is cheap to take back skips the
+  dialog and offers **Undo** in the toast instead.
+- **Counts in the sidebar**: `text-subtle` on a faint pill; on the active row the count is
+  `primary` pulled 22% toward `text`, so it stays at 4.5:1 in every theme.
+- **AI cards** fold to a one-line "Connect AI" row while no AI provider is connected; the person
+  can open them, and the choice is remembered.
 - **Toasts**: bottom centre, `surface` with a soft shadow, past tense ("Saved.").
 - **Empty states**: an icon, a title, one line, one action.
+- **Motion in CSS** names its properties (`transform`, `opacity`, and the colours of a hover
+  tint), never `transition: all`.
 
 ## Motion
 
