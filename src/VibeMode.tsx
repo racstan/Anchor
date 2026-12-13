@@ -49,6 +49,7 @@ import { isValidPin } from './lib/security'
 import { PlanCard, PlusBadge } from './PlanUI'
 import { usePlan } from './planState'
 import { ThemeChoiceGroup, ThemeToggle } from './ThemeToggle'
+import { useConfirm } from './useConfirm'
 import { useStoredBoolean } from './useStoredBoolean'
 import type { ThemeChoice } from './lib/theme'
 import './VibeMode.css'
@@ -488,6 +489,7 @@ function VibeSettings({
   state, onStateChange, profileName, themeChoice, onThemeChoose, plusLocked, syncEnabled, syncProvider, syncBusy, syncStatus, syncMessage,
   syncedAtLabel, onSync, syncConnected, onToggleSync, onConnectDropbox, onOpenFullSettings, hasPin, onSaveProfileName, onSavePin, onRemovePin, onLockNow, onBack, onNotify,
 }: VibeSettingsProps) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const plan = usePlan()
   const [name, setName] = useState(profileName)
   const [pin, setPin] = useState('')
@@ -543,7 +545,7 @@ function VibeSettings({
   const importBackup = async (file: File) => {
     try {
       const imported = parseVibeExport(await file.text())
-      if (importMode === 'replace' && !window.confirm('Replace every List and Item in Vibe mode with this backup?')) return
+      if (importMode === 'replace' && !(await askConfirm({ eyebrow: 'Import backup', title: 'Replace every List and Item?', children: <p>Everything in Vibe mode is replaced with this backup.</p>, confirmLabel: 'Replace', tone: 'danger' }))) return
       onStateChange((current) => importVibeState(current, imported.state, importMode))
       setBackupMessage({
         text: importMode === 'merge'
@@ -728,6 +730,7 @@ function VibeSettings({
           </p>
         )}
       </section>
+      {confirmDialog}
     </div>
   )
 }
@@ -743,6 +746,7 @@ interface UndoToast {
 }
 
 export default function VibeMode(props: VibeModeProps) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const { state, onStateChange, profileName, rootClassName, onSwitchMode } = props
   const [view, setView] = useState<'lists' | 'settings'>('lists')
   // The Lists rail can be hidden (button or Ctrl/Cmd+B); the choice is remembered.
@@ -879,10 +883,10 @@ export default function VibeMode(props: VibeModeProps) {
     })
   }
 
-  const deleteList = (list: VibeList) => {
+  const deleteList = async (list: VibeList) => {
     const count = state.items.filter((item) => item.listId === list.id).length
-    const detail = count > 0 ? ` Its ${count} Item${count === 1 ? '' : 's'} will be deleted too.` : ''
-    if (!window.confirm(`Delete the List "${list.title}"?${detail}`)) return
+    const detail = count > 0 ? `Its ${count} Item${count === 1 ? '' : 's'} will be deleted too.` : 'The List is empty.'
+    if (!(await askConfirm({ eyebrow: 'Delete List', title: `Delete “${list.title || 'Untitled'}”?`, children: <p>{detail}</p>, confirmLabel: 'Delete List', tone: 'danger' }))) return
     onStateChange((current) => deleteVibeList(current, list.id))
     setActiveListId(undefined)
   }
@@ -1140,6 +1144,7 @@ export default function VibeMode(props: VibeModeProps) {
           {notice}
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }

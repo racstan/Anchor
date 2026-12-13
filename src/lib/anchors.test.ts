@@ -10,6 +10,7 @@ import {
   matchSearchText,
   normalizeAnchorState,
   nextSerialNumber,
+  withoutDeletionRecord,
 } from './anchors'
 import type { Anchor, Project } from './anchors'
 
@@ -157,5 +158,14 @@ describe('formatUpdatedAt', () => {
 
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
     expect(formatUpdatedAt(twoHoursAgo)).toBe('Updated 2h ago')
+  })
+})
+
+describe('withoutDeletionRecord', () => {
+  it('drops only the given id and leaves the input untouched', () => {
+    const deleted = { a: '2026-12-01T00:00:00.000Z', b: '2026-12-02T00:00:00.000Z' }
+    expect(withoutDeletionRecord(deleted, 'a')).toEqual({ b: '2026-12-02T00:00:00.000Z' })
+    expect(deleted).toHaveProperty('a')
+    expect(withoutDeletionRecord(undefined, 'a')).toEqual({})
   })
 })

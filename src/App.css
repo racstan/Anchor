@@ -3731,6 +3731,35 @@ fieldset.form-field {
   border-top: 1px solid var(--line);
 }
 
+/* Shared confirm dialog (src/ConfirmDialog.tsx), in place of window.confirm. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.confirm-dialog-body {
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.confirm-dialog-body p {
+  margin: 0 0 12px;
+}
+
+/* Red confirm for deletes and resets. on-primary is white in Light and ink in Dark and Dusk,
+   which also reads on the matching danger tone. */
+.primary-button.danger-button {
+  color: var(--on-primary);
+  border-color: var(--danger);
+  background: var(--danger);
+  box-shadow: none;
+}
+
+.primary-button.danger-button:hover {
+  background: color-mix(in srgb, var(--danger) 88%, var(--ink));
+  box-shadow: none;
+}
+
 .modal-actions-split {
   display: flex;
   align-items: center;
@@ -3823,6 +3852,23 @@ fieldset.form-field {
   font-size: var(--text-sm);
   font-weight: 500;
   animation: toastIn var(--motion-base) var(--ease-out) both;
+}
+
+.toast-undo {
+  min-height: 32px;
+  margin-left: 4px;
+  padding: 0 12px;
+  color: var(--on-night);
+  border: 1px solid color-mix(in srgb, var(--on-night) 24%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--on-night) 10%, transparent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: background var(--motion-fast) ease;
+}
+
+.toast-undo:hover {
+  background: color-mix(in srgb, var(--on-night) 20%, transparent);
 }
 
 .toast-check {

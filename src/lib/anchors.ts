@@ -164,6 +164,13 @@ export function recordDeletions(
   return next
 }
 
+/** Drops one id's deletion record, for Undo after a delete. */
+export function withoutDeletionRecord(deleted: DeletionRecords | undefined, id: string): DeletionRecords {
+  const next = { ...deleted }
+  delete next[id]
+  return next
+}
+
 function withoutDeleted<T extends TimedRecord>(records: T[], deleted: DeletionRecords): T[] {
   return records.filter((record) => !(record.id in deleted) || lastChanged(record) > recordTime(deleted[record.id]))
 }

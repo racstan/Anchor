@@ -85,6 +85,7 @@ import {
   nextSerialNumber,
   readAnchorState,
   recordDeletions,
+  withoutDeletionRecord,
   writeAnchorState,
   safeEvidenceUrl,
   mergeExternalAnchorState,
@@ -215,6 +216,8 @@ import {
   getRandomPhilosophy,
 } from './lib/philosophy'
 import type { PhilosophyCategory, PhilosophyThought } from './lib/philosophy'
+import { FOCUSABLE_SELECTOR, trapTab, useInertOutside } from './useInertOutside'
+import { useConfirm } from './useConfirm'
 import './App.css'
 
 type View = 'home' | 'dashboard' | 'all' | 'global' | 'projects' | 'notes' | 'journal' | 'decide' | 'walkthrough' | 'settings'
@@ -1126,7 +1129,14 @@ function AnchorApp() {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [askConfirm, confirmDialog] = useConfirm()
+  const sidebarRef = useRef<HTMLElement>(null)
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
+  // On phones the open sidebar is a modal drawer: the page behind it is inert.
+  useInertOutside(sidebarRef, mobileMenuOpen && typeof window !== 'undefined' && window.innerWidth <= 700)
   const [toast, setToast] = useState<string>()
+  // A toast can carry Undo for deletes that are cheap to take back (notes, decision rooms).
+  const [toastUndo, setToastUndo] = useState<{ run: () => void }>()
   const [relativeTimeNow, setRelativeTimeNow] = useState(() => Date.now())
   const topSearchRef = useRef<HTMLInputElement>(null)
   const searchWrapRef = useRef<HTMLDivElement>(null)
@@ -1209,8 +1219,9 @@ function AnchorApp() {
     }
   }, [syncSettings.dropboxAccessToken, syncSettings.dropboxRefreshToken])
 
-  const showToast = (message: string) => {
+  const showToast = (message: string, undo?: () => void) => {
     setToast(message)
+    setToastUndo(undo ? { run: undo } : undefined)
   }
 
   useEffect(() => {
@@ -1895,10 +1906,13 @@ function AnchorApp() {
     }
 
     // Longer messages (a storage warning) stay long enough to read.
-    const timeout = window.setTimeout(() => setToast(undefined), Math.max(3200, toast.length * 60))
+    const timeout = window.setTimeout(() => {
+      setToast(undefined)
+      setToastUndo(undefined)
+    }, Math.max(toastUndo ? 6000 : 3200, toast.length * 60))
 
     return () => window.clearTimeout(timeout)
-  }, [toast])
+  }, [toast, toastUndo])
 
   useEffect(() => {
     type SwipeGesture = {
@@ -2007,12 +2021,26 @@ function AnchorApp() {
       }
     }
 
+    // The drawer takes focus, keeps Tab inside it, and gives focus back to the menu button.
+    const drawer = sidebarRef.current
+    const menuButton = mobileMenuButtonRef.current
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : menuButton
+    window.requestAnimationFrame(() => drawer?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus())
+    const handleDrawerKey = (event: KeyboardEvent) => { trapTab(event, drawer) }
+
     document.body.style.overflow = 'hidden'
     window.addEventListener('resize', handleResize)
+    window.addEventListener('keydown', handleDrawerKey)
 
     return () => {
       window.removeEventListener('resize', handleResize)
+      window.removeEventListener('keydown', handleDrawerKey)
       document.body.style.overflow = previousOverflow
+      const target = opener?.isConnected && !drawer?.contains(opener) ? opener : menuButton
+      window.setTimeout(() => {
+        // Only move focus back if it was inside the drawer (a nav click has moved on to the page).
+        if (!document.activeElement || document.activeElement === document.body || drawer?.contains(document.activeElement)) target?.focus()
+      }, 0)
     }
   }, [mobileMenuOpen])
 
@@ -2343,12 +2371,21 @@ function AnchorApp() {
   }
 
   const deleteNote = (noteId: string) => {
+    const removed = state.notes.find((note) => note.id === noteId)
     setState((currentState) => ({
       ...currentState,
       notes: currentState.notes.filter((note) => note.id !== noteId),
       deleted: recordDeletions(currentState.deleted, [noteId]),
     }))
-    showToast('Note removed.')
+    showToast('Note deleted.', removed ? () => {
+      setState((currentState) => ({
+        ...currentState,
+        // A fresh updatedAt lets the restored note win over its deletion record in sync.
+        notes: [{ ...removed, updatedAt: new Date().toISOString() }, ...currentState.notes.filter((note) => note.id !== noteId)],
+        deleted: withoutDeletionRecord(currentState.deleted, noteId),
+      }))
+      showToast('Note restored.')
+    } : undefined)
   }
 
   const saveJournalEntry = (entry: JournalEntry) => {
@@ -2614,12 +2651,20 @@ function AnchorApp() {
   }
 
   const deleteDecision = (decisionId: string) => {
+    const removed = state.decisions.find((decision) => decision.id === decisionId)
     setState((currentState) => ({
       ...currentState,
       decisions: currentState.decisions.filter((decision) => decision.id !== decisionId),
       deleted: recordDeletions(currentState.deleted, [decisionId]),
     }))
-    showToast('Decision room removed.')
+    showToast('Decision room removed.', removed ? () => {
+      setState((currentState) => ({
+        ...currentState,
+        decisions: [{ ...removed, updatedAt: new Date().toISOString() }, ...currentState.decisions.filter((decision) => decision.id !== decisionId)],
+        deleted: withoutDeletionRecord(currentState.deleted, decisionId),
+      }))
+      showToast('Decision room restored.')
+    } : undefined)
   }
 
   const markNotificationRead = (notificationId: string) => {
@@ -2749,8 +2794,17 @@ function AnchorApp() {
     return matches
   }
 
-  const resetDevice = () => {
-    if (!window.confirm('Reset Anchor on this device? This removes your workspace, Lists, Snapshots and their recordings, profile, AI settings, and PIN.')) {
+  const resetDevice = async () => {
+    // Kept explicit: this cannot be undone.
+    const confirmed = await askConfirm({
+      eyebrow: 'Reset this device',
+      title: 'Reset Anchor on this device?',
+      children: <p>This removes your workspace, Lists, Snapshots and their recordings, profile, AI settings, and PIN from this device. It cannot be undone.</p>,
+      confirmLabel: 'Reset this device',
+      cancelLabel: 'Keep everything',
+      tone: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 
@@ -2793,10 +2847,19 @@ function AnchorApp() {
       const count = (s: AnchorState) =>
         `${s.anchors.length} anchors, ${s.projects.length} projects, ${s.notes.length} notes and ${(s.journals ?? []).length} journal entries`
       const syncNote = syncSettingsRef.current.enabled ? ' With sync on, other devices will match it at their next sync.' : ''
-      if (!window.confirm(
-        `Replace this workspace (${count(state)}) with the backup (${count(imported.state)})?\n\n`
-        + `Anchor will first download a copy of your current workspace.${syncNote}`,
-      )) {
+      const confirmed = await askConfirm({
+        eyebrow: 'Import backup',
+        title: 'Replace this workspace with the backup?',
+        children: (
+          <>
+            <p>This workspace has {count(state)}. The backup has {count(imported.state)}.</p>
+            <p>Anchor will first download a copy of your current workspace.{syncNote}</p>
+          </>
+        ),
+        confirmLabel: 'Replace workspace',
+        tone: 'danger',
+      })
+      if (!confirmed) {
         return undefined
       }
       exportWorkspace()
@@ -2892,7 +2955,12 @@ function AnchorApp() {
   }
 
   if (isLocked && security.pinHash) {
-    return <PinLockView theme={shownTheme} name={profile.name} onUnlock={unlockWithPin} onReset={resetDevice} />
+    return (
+      <>
+        <PinLockView theme={shownTheme} name={profile.name} onUnlock={unlockWithPin} onReset={() => void resetDevice()} />
+        {confirmDialog}
+      </>
+    )
   }
 
   if (!profile.name.trim()) {
@@ -3233,7 +3301,7 @@ function AnchorApp() {
 
   return (
     <div className={`anchor-app ${themeClassNames(shownTheme)} ${isAndroidNative ? 'native-android' : ''}`}>
-      <aside id="app-sidebar" className={`sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
+      <aside ref={sidebarRef} id="app-sidebar" className={`sidebar ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
           <button
             className="brand-mark-btn"
@@ -3408,11 +3476,12 @@ function AnchorApp() {
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="app-sidebar"
+            ref={mobileMenuButtonRef}
             onClick={() => setMobileMenuOpen(true)}
           >
             <Menu size={20} />
           </button>
-          <button className="mobile-brand" type="button" onClick={() => navigate('home')}>
+          <button className="mobile-brand" type="button" aria-label="Anchor home" onClick={() => navigate('home')}>
             <span className="brand-mark" aria-hidden="true">
               <AnchorIcon size={16} strokeWidth={2.5} />
             </span>
@@ -3647,16 +3716,21 @@ function AnchorApp() {
       {mobileMenuOpen && (
         <div
           className="sidebar-backdrop"
+          data-inert-keep
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
+      {confirmDialog}
       {toast && (
-        <div className="toast" role="status">
+        <div className={`toast ${toastUndo ? 'toast-with-undo' : ''}`.trim()} role="status" data-inert-keep>
           <span className="toast-check">
             <Check size={14} />
           </span>
           {toast}
+          {toastUndo && (
+            <button className="toast-undo" type="button" onClick={toastUndo.run}>Undo</button>
+          )}
         </div>
       )}
     </div>
@@ -7176,7 +7250,6 @@ function DecisionView({
                     title="Remove decision room"
                     onClick={(event) => {
                       event.stopPropagation()
-                      if (!window.confirm(`Remove ${decision.title ? `the decision room "${decision.title}"` : 'this decision room'}? Its conversation will be deleted.`)) return
                       if (activeDecisionId === decision.id) {
                         startNewDecision()
                       }
@@ -7599,10 +7672,9 @@ function NoteEditor({ note, settings, onOpenSettings, onSave, onDelete }: NoteEd
             className="text-button note-delete-button"
             type="button"
             onClick={() => {
-              if (window.confirm('Delete this note? This cannot be undone.')) {
-                clearDraft()
-                onDelete(note.id)
-              }
+              // No confirm: the toast offers Undo.
+              clearDraft()
+              onDelete(note.id)
             }}
           >
             <Trash2 size={14} /> Delete note
@@ -7761,6 +7833,7 @@ interface JournalViewProps {
 }
 
 function JournalView({ initialDraft, entries, onSaveEntry, onDeleteEntry }: JournalViewProps) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   const today = dateKey(new Date())
   const [selectedDate, setSelectedDate] = useState(today)
@@ -7851,10 +7924,16 @@ function JournalView({ initialDraft, entries, onSaveEntry, onDeleteEntry }: Jour
             <div className="journal-title-row"><label className="form-field"><span>Date</span><input type="date" value={entryDate} onChange={(event) => setEntryDate(event.target.value)} required /></label><label className="form-field"><span>Title <em>optional</em></span><input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What marked this moment?" maxLength={160} /></label></div>
             <label className="form-field journal-content-field"><span>Write freely</span><textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder="What happened? What did you notice, feel, or want to remember?" maxLength={30000} /></label>
             <AnchorAttachmentEditor attachments={attachments} originalAttachmentIds={activeEntry?.attachments.map((attachment) => attachment.id)} onChange={setAttachments} />
-            <div className="note-editor-footer">{activeEntry ? <button className="text-button note-delete-button" type="button" onClick={() => { if (window.confirm('Delete this journal entry? This cannot be undone.')) { onDeleteEntry(activeEntry.id); selectEntry(undefined, selectedDate) } }}><Trash2 size={14} /> Delete entry</button> : <span />}<button className="primary-button" type="submit"><Check size={15} /> Save entry</button></div>
+            <div className="note-editor-footer">{activeEntry ? <button className="text-button note-delete-button" type="button" onClick={async () => {
+              // A confirm, not Undo: deleting an entry also removes its attachment files.
+              const entryId = activeEntry.id
+              const confirmed = await askConfirm({ eyebrow: 'Journal', title: 'Delete this journal entry?', children: <p>Its text and attachments are removed. This cannot be undone.</p>, confirmLabel: 'Delete entry', tone: 'danger' })
+              if (confirmed) { onDeleteEntry(entryId); selectEntry(undefined, selectedDate) }
+            }}><Trash2 size={14} /> Delete entry</button> : <span />}<button className="primary-button" type="submit"><Check size={15} /> Save entry</button></div>
           </form>
         </section>
       </div>
+      {confirmDialog}
     </div>
   )
 }
@@ -9225,15 +9304,14 @@ interface ModalProps {
   className?: string
 }
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
 function Modal({ title, eyebrow, children, onClose, className = '' }: ModalProps) {
   const titleId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
   const pressStartedOnBackdrop = useRef(false)
   // Read at first render, before a field inside the modal auto-focuses itself.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  const backdropRef = useRef<HTMLDivElement>(null)
+  useInertOutside(backdropRef)
 
   // Focus the first field (or the close button) on open, and give focus back on close.
   useEffect(() => {
@@ -9254,26 +9332,12 @@ function Modal({ title, eyebrow, children, onClose, className = '' }: ModalProps
       onClose()
       return
     }
-    if (event.key !== 'Tab' || !cardRef.current) return
-    const focusable = Array.from(cardRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-      .filter((element) => element.offsetParent !== null)
-    if (focusable.length === 0) {
-      event.preventDefault()
-      return
-    }
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
+    trapTab(event, cardRef.current)
   }
 
   return (
     <div
+      ref={backdropRef}
       className="modal-backdrop"
       // Close only on a full click on the backdrop: a text selection that starts in the form and
       // ends outside it must not throw the form away.

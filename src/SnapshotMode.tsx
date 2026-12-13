@@ -68,6 +68,8 @@ import { readSnapshotMedia, removeSnapshotMedia, saveSnapshotMedia } from './lib
 import { buildSnapshotArchive, readSnapshotArchive } from './lib/snapshot-archive'
 import { createId } from './lib/anchors'
 import { ThemeToggle } from './ThemeToggle'
+import { ConfirmDialog } from './ConfirmDialog'
+import { useConfirm } from './useConfirm'
 import type { ThemeChoice } from './lib/theme'
 import './SnapshotMode.css'
 
@@ -784,41 +786,6 @@ function TagEditor({ tags, suggestions, onChange }: { tags: string[]; suggestion
   )
 }
 
-function ConfirmDialog({ title, eyebrow, children, confirmLabel, cancelLabel, onConfirm, onCancel }: {
-  title: string
-  eyebrow: string
-  children: ReactNode
-  confirmLabel: string
-  cancelLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
-  return (
-    <div className="modal-backdrop" onMouseDown={onCancel}>
-      <div className="modal-card snap-dialog" role="alertdialog" aria-modal="true" aria-labelledby="snap-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">{eyebrow}</p>
-            <h2 id="snap-dialog-title">{title}</h2>
-          </div>
-        </div>
-        <div className="snap-dialog-body">{children}</div>
-        <div className="modal-actions">
-          <button className="secondary-button" type="button" onClick={onCancel} autoFocus>{cancelLabel}</button>
-          <button className="primary-button" type="button" onClick={onConfirm}>{confirmLabel}</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // -------------------------------------------------------------
 // List
 // -------------------------------------------------------------
@@ -870,6 +837,7 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
   onOpen: (id: string) => void
   onCapture: () => void
 }) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [filter, setFilter] = useState<SnapshotFilter>({})
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
@@ -889,10 +857,16 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
     return next
   })
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     const ids = [...selected].filter((id) => !getSnapshot(state, id)?.pinned)
     if (ids.length === 0) return
-    if (!window.confirm(`Delete ${ids.length} Snapshot${ids.length === 1 ? '' : 's'} and ${ids.length === 1 ? 'its recording' : 'their recordings'}? This cannot be undone. Pinned Snapshots are kept.`)) return
+    if (!(await askConfirm({
+      eyebrow: 'Delete Snapshots',
+      title: `Delete ${ids.length} Snapshot${ids.length === 1 ? '' : 's'}?`,
+      children: <p>{ids.length === 1 ? 'Its recording is' : 'Their recordings are'} deleted too. This cannot be undone. Pinned Snapshots are kept.</p>,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
     const audioIds = ids.map((id) => getSnapshot(state, id)?.audio?.id).filter((id): id is string => Boolean(id))
     onStateChange((current) => deleteSnapshots(current, ids).state)
     void removeSnapshotMedia(audioIds).catch(() => undefined)
@@ -1005,6 +979,7 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
         ))}
         {shown.length === 0 && <p className="snap-note snap-none">No Snapshots match.</p>}
       </div>
+      {confirmDialog}
     </div>
   )
 }
@@ -1105,6 +1080,7 @@ function ReviewEditor({ snapshot, onSave, onCancel, aiAllowed, aiReady, onDraftR
 function SnapshotDetail({
   snapshot, state, onStateChange, onBack, backLabel, onFillCards, aiAllowed, aiReady, onDraftReview, onOpenSettings, onMakeAnchor, onWriteJournal, focusReview,
 }: DetailProps) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [editingReview, setEditingReview] = useState(false)
   const [followUp, setFollowUp] = useState('')
   const reviewRef = useRef<HTMLElement>(null)
@@ -1117,9 +1093,9 @@ function SnapshotDetail({
 
   const save = (patch: Parameters<typeof updateSnapshot>[2]) => onStateChange((current) => updateSnapshot(current, snapshot.id, patch))
 
-  const remove = () => {
+  const remove = async () => {
     if (snapshot.pinned) return
-    if (!window.confirm('Delete this Snapshot and its recording? This cannot be undone.')) return
+    if (!(await askConfirm({ eyebrow: 'Delete Snapshot', title: 'Delete this Snapshot?', children: <p>Its recording is deleted too. This cannot be undone.</p>, confirmLabel: 'Delete', tone: 'danger' }))) return
     const audioId = snapshot.audio?.id
     onStateChange((current) => deleteSnapshots(current, [snapshot.id]).state)
     if (audioId) void removeSnapshotMedia([audioId]).catch(() => undefined)
@@ -1263,8 +1239,8 @@ function SnapshotDetail({
                   className="icon-button"
                   type="button"
                   aria-label="Delete this Follow-up"
-                  onClick={() => {
-                    if (window.confirm('Delete this Follow-up?')) onStateChange((current) => deleteSnapshotFollowUp(current, snapshot.id, entry.id))
+                  onClick={async () => {
+                    if (await askConfirm({ eyebrow: 'Follow-up', title: 'Delete this Follow-up?', confirmLabel: 'Delete', tone: 'danger' })) onStateChange((current) => deleteSnapshotFollowUp(current, snapshot.id, entry.id))
                   }}
                 >
                   <X size={14} />
@@ -1286,6 +1262,7 @@ function SnapshotDetail({
           </form>
         </section>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -1349,6 +1326,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
   onBack: () => void
   onNotify: (message: string) => void
 }) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [confirmAI, setConfirmAI] = useState(false)
   const [importMode, setImportMode] = useState<SnapshotImportMode>('merge')
   const [busy, setBusy] = useState(false)
@@ -1378,7 +1356,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
     setBusy(true)
     try {
       const imported = await readSnapshotArchive(new Uint8Array(await file.arrayBuffer()))
-      if (importMode === 'replace' && !window.confirm('Replace every Snapshot on this device with this export? Snapshots not in the file are removed.')) return
+      if (importMode === 'replace' && !(await askConfirm({ eyebrow: 'Import', title: 'Replace every Snapshot on this device?', children: <p>Snapshots not in the file are removed.</p>, confirmLabel: 'Replace', tone: 'danger' }))) return
       for (const [id, data] of imported.media) {
         const snapshot = imported.state.snapshots.find((candidate) => candidate.audio?.id === id)
         await saveSnapshotMedia(id, new Blob([data as BlobPart], { type: snapshot?.audio?.mimeType ?? 'audio/webm' }))
@@ -1514,6 +1492,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
           <p className="snap-note">Nothing is sent until you ask. Recordings are never sent. You can turn this off at any time.</p>
         </ConfirmDialog>
       )}
+      {confirmDialog}
     </div>
   )
 }
