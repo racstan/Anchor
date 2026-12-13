@@ -7,7 +7,6 @@ import {
   Bell,
   BookOpenText,
   Bot,
-  Brain,
   Check,
   CheckCheck,
   ChartNoAxesCombined,
@@ -3188,15 +3187,12 @@ function AnchorApp() {
           })
         }}
         onRemember={markAsRemembered}
-        onTogglePinned={togglePinned}
-        onEditAnchor={setEditingAnchor}
         onOpenAnchor={openAnchorDetail}
         onAddAnchor={() => openAnchorComposer()}
         onOpenAll={() => navigate('all')}
         onOpenProject={(projectId) => navigate('projects', projectId)}
         onOpenProjects={() => navigate('projects')}
         onOpenDecision={() => navigate('decide')}
-        onAskAnchor={setAIReflectionAnchor}
       />
     )
   } else if (activeView === 'dashboard') {
@@ -4121,15 +4117,12 @@ interface HomeViewProps {
   spotlightIndex: number
   onNextSpotlight: () => void
   onRemember: (anchorId: string) => void
-  onTogglePinned: (anchorId: string) => void
-  onEditAnchor: (anchor: Anchor) => void
   onOpenAnchor: (anchor: Anchor) => void
   onAddAnchor: () => void
   onOpenAll: () => void
   onOpenProject: (projectId: string) => void
   onOpenProjects: () => void
   onOpenDecision: () => void
-  onAskAnchor: (anchor: Anchor) => void
 }
 
 function HomeView({
@@ -4142,15 +4135,12 @@ function HomeView({
   spotlightIndex,
   onNextSpotlight,
   onRemember,
-  onTogglePinned,
-  onEditAnchor,
   onOpenAnchor,
   onAddAnchor,
   onOpenAll,
   onOpenProject,
   onOpenProjects,
   onOpenDecision,
-  onAskAnchor,
 }: HomeViewProps) {
   const [greeting, setGreeting] = useState(() => getDailyGreeting(name))
 
@@ -4286,41 +4276,34 @@ function HomeView({
             )}
           </section>
 
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Your memory, externalized</p>
-              <h2>Recently added</h2>
-            </div>
-            <button className="text-button" type="button" onClick={onOpenAll}>
-              See all <ArrowUpRight size={15} />
-            </button>
-          </div>
-          <div className="anchor-list compact-list">
-            {recentAnchors.map((anchor) => (
-              <AnchorListItem
-                anchor={anchor}
-                projects={projects}
-                key={anchor.id}
-                onTogglePinned={onTogglePinned}
-                onEdit={onEditAnchor}
-                onOpen={onOpenAnchor}
-                onAskAI={onAskAnchor}
-              />
-            ))}
-          </div>
         </div>
 
         <aside className="home-secondary">
-          <section className="quiet-card">
-            <div className="quiet-card-top">
-              <div className="quiet-icon">
-                <Brain size={18} />
+          <section className="mini-projects-card home-recent-card">
+            <div className="section-heading mini-heading">
+              <div>
+                <p className="eyebrow">Your memory, externalized</p>
+                <h2>Recently added</h2>
               </div>
-              <span className="quiet-label">A softer system</span>
+              <button className="round-link" type="button" onClick={onOpenAll} aria-label="See all anchors">
+                <ArrowUpRight size={15} />
+              </button>
             </div>
-            <p>You don&apos;t need a better memory. You need a kinder place to put things.</p>
-            <div className="quiet-line" />
-            <span className="quiet-footer">Your thoughts can wander. Your context stays.</span>
+            <div className="mini-project-list">
+              {recentAnchors.map((anchor) => (
+                <button className="mini-project" key={anchor.id} type="button" onClick={() => onOpenAnchor(anchor)}>
+                  <span className="mini-project-icon">
+                    <AnchorIcon size={16} />
+                  </span>
+                  <span className="mini-project-copy">
+                    <strong>{anchor.title}</strong>
+                    <small>{anchorReference(anchor, projects)}</small>
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+              {recentAnchors.length === 0 && <p className="home-recent-empty">Nothing yet. New anchors show up here.</p>}
+            </div>
           </section>
 
           <section className="mini-projects-card">

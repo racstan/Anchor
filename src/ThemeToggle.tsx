@@ -1,5 +1,5 @@
-import { Check, Monitor, Moon, Sun, MoonStar } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Check, ChevronDown, Monitor, Moon, Sun, MoonStar } from 'lucide-react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { PlusBadge } from './PlanUI'
 import { THEME_CHOICES, themeChoiceLabel, themeNeedsPlus, type ThemeChoice } from './lib/theme'
 
@@ -11,6 +11,17 @@ function ThemeIcon({ choice, size }: { choice: ThemeChoice; size: number }) {
   return <MoonStar size={size} />
 }
 
+/** The theme the page shows now (<html data-theme>), kept live so the switch reflects System changes too. */
+function subscribeShownTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => observer.disconnect()
+}
+
+function readShownTheme(): string {
+  return document.documentElement.dataset.theme ?? 'light'
+}
+
 interface ThemeToggleProps {
   choice: ThemeChoice
   onChoose: (choice: ThemeChoice) => void
@@ -19,13 +30,18 @@ interface ThemeToggleProps {
   className?: string
 }
 
-/** Top-bar theme menu: an icon for the current choice that opens System / Light / Dark / Dusk. */
+/**
+ * Top-bar theme switch: a visible Light | Dark pair (one click each) and a chevron that opens
+ * System / Light / Dark / Dusk. On phones only the button for the other theme shows (CSS).
+ */
 export function ThemeToggle({ choice, onChoose, plusLocked, className = '' }: ThemeToggleProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const menuId = useId()
+  const shown = useSyncExternalStore(subscribeShownTheme, readShownTheme, () => 'light')
+  const isLight = shown === 'light'
 
   useEffect(() => {
     if (!open) return
@@ -61,23 +77,45 @@ export function ThemeToggle({ choice, onChoose, plusLocked, className = '' }: Th
     }
   }
 
-  const label = `Theme: ${themeChoiceLabel(choice)}`
+  const label = `More themes (now ${themeChoiceLabel(choice)})`
 
   return (
     <div className={`theme-menu ${className}`} ref={rootRef}>
-      <button
-        ref={buttonRef}
-        className="icon-button theme-toggle"
-        type="button"
-        aria-label={label}
-        title={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ThemeIcon choice={choice} size={18} />
-      </button>
+      <div className="theme-switch" role="group" aria-label="Theme">
+        <button
+          className="theme-switch-option"
+          type="button"
+          aria-pressed={isLight}
+          aria-label="Light theme"
+          title="Light theme"
+          onClick={() => onChoose('light')}
+        >
+          <Sun size={16} />
+        </button>
+        <button
+          className="theme-switch-option"
+          type="button"
+          aria-pressed={!isLight}
+          aria-label="Dark theme"
+          title="Dark theme"
+          onClick={() => onChoose('dark')}
+        >
+          <Moon size={16} />
+        </button>
+        <button
+          ref={buttonRef}
+          className="theme-switch-more"
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <ChevronDown size={14} />
+        </button>
+      </div>
       {open && (
         <div className="theme-menu-list" id={menuId} role="menu" aria-label="Theme" onKeyDown={onMenuKeyDown}>
           {THEME_CHOICES.map((option, index) => (
