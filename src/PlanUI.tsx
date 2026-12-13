@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, CircleAlert, X } from 'lucide-react'
 import { PlanContext, usePlan } from './planState'
+import { trapTab, useInertOutside } from './useInertOutside'
 import type { PlanController } from './planState'
 import {
   PAYMENTS_LIVE,
@@ -66,21 +67,31 @@ function GetPlusLinks() {
 /** The short "this is part of Plus" dialog. Opened by a locked control; never on launch. */
 export function PlusExplainer({ plan }: { plan: PlanController }) {
   const feature = plan.explainer
+  const backdropRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  useInertOutside(backdropRef, Boolean(feature))
   useEffect(() => {
     if (!feature) return undefined
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    cardRef.current?.querySelector<HTMLElement>('.modal-close')?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') plan.closeExplainer()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.setTimeout(() => { if (opener?.isConnected) opener.focus() }, 0)
+    }
   }, [feature, plan])
 
   if (!feature) return null
   const copy = PLUS_FEATURE_COPY[feature]
 
   return (
-    <div className="modal-backdrop" onMouseDown={plan.closeExplainer}>
+    <div ref={backdropRef} className="modal-backdrop" onMouseDown={plan.closeExplainer}>
       <div
+        ref={cardRef}
+        onKeyDown={(event) => { trapTab(event, cardRef.current) }}
         className="modal-card plan-explainer"
         role="dialog"
         aria-modal="true"

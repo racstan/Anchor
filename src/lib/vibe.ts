@@ -1,4 +1,5 @@
 import { createId } from './anchors'
+import { formatLocalMoment } from './dates'
 
 export interface VibeList {
   id: string
@@ -350,15 +351,12 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-// "edited at 8:10 pm 30/11/2026", local time, independent of the locale.
-export function formatVibeTimestamp(item: Pick<VibeItem, 'createdAt' | 'updatedAt'>): string {
+// "edited 30 Nov 2026, 20:10" in the person's locale (see formatLocalMoment).
+export function formatVibeTimestamp(item: Pick<VibeItem, 'createdAt' | 'updatedAt'>, locale?: string): string {
   const edited = item.updatedAt !== item.createdAt
-  const date = new Date(edited ? item.updatedAt : item.createdAt)
-  if (Number.isNaN(date.getTime())) return ''
-  const hours = date.getHours()
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12
-  const meridiem = hours < 12 ? 'am' : 'pm'
-  return `${edited ? 'edited' : 'added'} at ${hour12}:${pad(date.getMinutes())} ${meridiem} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+  const moment = formatLocalMoment(edited ? item.updatedAt : item.createdAt, locale)
+  if (!moment) return ''
+  return `${edited ? 'edited' : 'added'} ${moment}`
 }
 
 // -------------------------------------------------------------

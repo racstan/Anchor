@@ -1,4 +1,4 @@
-import { Check, Monitor, Moon, Sun, Sunset } from 'lucide-react'
+import { Check, Monitor, Moon, Sun, MoonStar } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { PlusBadge } from './PlanUI'
 import { THEME_CHOICES, themeChoiceLabel, themeNeedsPlus, type ThemeChoice } from './lib/theme'
@@ -8,7 +8,7 @@ function ThemeIcon({ choice, size }: { choice: ThemeChoice; size: number }) {
   if (choice === 'system') return <Monitor size={size} />
   if (choice === 'light') return <Sun size={size} />
   if (choice === 'dark') return <Moon size={size} />
-  return <Sunset size={size} />
+  return <MoonStar size={size} />
 }
 
 interface ThemeToggleProps {

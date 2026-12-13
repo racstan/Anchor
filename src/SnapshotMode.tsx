@@ -68,6 +68,8 @@ import { readSnapshotMedia, removeSnapshotMedia, saveSnapshotMedia } from './lib
 import { buildSnapshotArchive, readSnapshotArchive } from './lib/snapshot-archive'
 import { createId } from './lib/anchors'
 import { ThemeToggle } from './ThemeToggle'
+import { ConfirmDialog } from './ConfirmDialog'
+import { useConfirm } from './useConfirm'
 import type { ThemeChoice } from './lib/theme'
 import './SnapshotMode.css'
 
@@ -248,8 +250,14 @@ function useRecorder(onInterrupted?: (recording: Recording) => void) {
 
 interface RecorderProps {
   onStateChange: StateUpdate
-  onCaptured: (snapshotId: string) => void
+  /** `pending` is a typed Snapshot not saved yet: it is saved with its first answer, or on Done. */
+  onCaptured: (snapshotId: string, pending?: Snapshot) => void
   compact?: boolean
+}
+
+/** Adds a typed Snapshot that has not been saved yet; a no-op once it is in the state. */
+function withPending(current: SnapshotState, pending?: Snapshot): SnapshotState {
+  return pending && !getSnapshot(current, pending.id) ? addSnapshot(current, pending) : current
 }
 
 async function persistRecording(result: Recording, onStateChange: StateUpdate): Promise<{ snapshot: Snapshot; error?: string }> {
@@ -285,10 +293,10 @@ function SnapshotRecorder({ onStateChange, onCaptured, compact = false }: Record
     else onCaptured(snapshot.id)
   }
 
+  // Nothing is saved yet: an empty typed Snapshot would sit unreviewed in the list.
   const typeInstead = () => {
     const snapshot = createSnapshot()
-    onStateChange((current) => addSnapshot(current, snapshot))
-    onCaptured(snapshot.id)
+    onCaptured(snapshot.id, snapshot)
   }
 
   const error = recorder.error ?? saveError
@@ -784,41 +792,6 @@ function TagEditor({ tags, suggestions, onChange }: { tags: string[]; suggestion
   )
 }
 
-function ConfirmDialog({ title, eyebrow, children, confirmLabel, cancelLabel, onConfirm, onCancel }: {
-  title: string
-  eyebrow: string
-  children: ReactNode
-  confirmLabel: string
-  cancelLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
-  return (
-    <div className="modal-backdrop" onMouseDown={onCancel}>
-      <div className="modal-card snap-dialog" role="alertdialog" aria-modal="true" aria-labelledby="snap-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">{eyebrow}</p>
-            <h2 id="snap-dialog-title">{title}</h2>
-          </div>
-        </div>
-        <div className="snap-dialog-body">{children}</div>
-        <div className="modal-actions">
-          <button className="secondary-button" type="button" onClick={onCancel} autoFocus>{cancelLabel}</button>
-          <button className="primary-button" type="button" onClick={onConfirm}>{confirmLabel}</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // -------------------------------------------------------------
 // List
 // -------------------------------------------------------------
@@ -870,6 +843,7 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
   onOpen: (id: string) => void
   onCapture: () => void
 }) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [filter, setFilter] = useState<SnapshotFilter>({})
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
@@ -889,10 +863,16 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
     return next
   })
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     const ids = [...selected].filter((id) => !getSnapshot(state, id)?.pinned)
     if (ids.length === 0) return
-    if (!window.confirm(`Delete ${ids.length} Snapshot${ids.length === 1 ? '' : 's'} and ${ids.length === 1 ? 'its recording' : 'their recordings'}? This cannot be undone. Pinned Snapshots are kept.`)) return
+    if (!(await askConfirm({
+      eyebrow: 'Delete Snapshots',
+      title: `Delete ${ids.length} Snapshot${ids.length === 1 ? '' : 's'}?`,
+      children: <p>{ids.length === 1 ? 'Its recording is' : 'Their recordings are'} deleted too. This cannot be undone. Pinned Snapshots are kept.</p>,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
     const audioIds = ids.map((id) => getSnapshot(state, id)?.audio?.id).filter((id): id is string => Boolean(id))
     onStateChange((current) => deleteSnapshots(current, ids).state)
     void removeSnapshotMedia(audioIds).catch(() => undefined)
@@ -1005,6 +985,7 @@ function SnapshotList({ state, onStateChange, onOpen, onCapture }: {
         ))}
         {shown.length === 0 && <p className="snap-note snap-none">No Snapshots match.</p>}
       </div>
+      {confirmDialog}
     </div>
   )
 }
@@ -1105,6 +1086,7 @@ function ReviewEditor({ snapshot, onSave, onCancel, aiAllowed, aiReady, onDraftR
 function SnapshotDetail({
   snapshot, state, onStateChange, onBack, backLabel, onFillCards, aiAllowed, aiReady, onDraftReview, onOpenSettings, onMakeAnchor, onWriteJournal, focusReview,
 }: DetailProps) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [editingReview, setEditingReview] = useState(false)
   const [followUp, setFollowUp] = useState('')
   const reviewRef = useRef<HTMLElement>(null)
@@ -1117,9 +1099,9 @@ function SnapshotDetail({
 
   const save = (patch: Parameters<typeof updateSnapshot>[2]) => onStateChange((current) => updateSnapshot(current, snapshot.id, patch))
 
-  const remove = () => {
+  const remove = async () => {
     if (snapshot.pinned) return
-    if (!window.confirm('Delete this Snapshot and its recording? This cannot be undone.')) return
+    if (!(await askConfirm({ eyebrow: 'Delete Snapshot', title: 'Delete this Snapshot?', children: <p>Its recording is deleted too. This cannot be undone.</p>, confirmLabel: 'Delete', tone: 'danger' }))) return
     const audioId = snapshot.audio?.id
     onStateChange((current) => deleteSnapshots(current, [snapshot.id]).state)
     if (audioId) void removeSnapshotMedia([audioId]).catch(() => undefined)
@@ -1263,8 +1245,8 @@ function SnapshotDetail({
                   className="icon-button"
                   type="button"
                   aria-label="Delete this Follow-up"
-                  onClick={() => {
-                    if (window.confirm('Delete this Follow-up?')) onStateChange((current) => deleteSnapshotFollowUp(current, snapshot.id, entry.id))
+                  onClick={async () => {
+                    if (await askConfirm({ eyebrow: 'Follow-up', title: 'Delete this Follow-up?', confirmLabel: 'Delete', tone: 'danger' })) onStateChange((current) => deleteSnapshotFollowUp(current, snapshot.id, entry.id))
                   }}
                 >
                   <X size={14} />
@@ -1286,6 +1268,7 @@ function SnapshotDetail({
           </form>
         </section>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -1349,6 +1332,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
   onBack: () => void
   onNotify: (message: string) => void
 }) {
+  const [askConfirm, confirmDialog] = useConfirm()
   const [confirmAI, setConfirmAI] = useState(false)
   const [importMode, setImportMode] = useState<SnapshotImportMode>('merge')
   const [busy, setBusy] = useState(false)
@@ -1378,7 +1362,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
     setBusy(true)
     try {
       const imported = await readSnapshotArchive(new Uint8Array(await file.arrayBuffer()))
-      if (importMode === 'replace' && !window.confirm('Replace every Snapshot on this device with this export? Snapshots not in the file are removed.')) return
+      if (importMode === 'replace' && !(await askConfirm({ eyebrow: 'Import', title: 'Replace every Snapshot on this device?', children: <p>Snapshots not in the file are removed.</p>, confirmLabel: 'Replace', tone: 'danger' }))) return
       for (const [id, data] of imported.media) {
         const snapshot = imported.state.snapshots.find((candidate) => candidate.audio?.id === id)
         await saveSnapshotMedia(id, new Blob([data as BlobPart], { type: snapshot?.audio?.mimeType ?? 'audio/webm' }))
@@ -1514,6 +1498,7 @@ function SnapshotSettingsView({ state, onStateChange, settings, onSettingsChange
           <p className="snap-note">Nothing is sent until you ask. Recordings are never sent. You can turn this off at any time.</p>
         </ConfirmDialog>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -1532,16 +1517,21 @@ export interface SnapshotCaptureProps {
 export function SnapshotCapture({ rootClassName, customEmotions, onStateChange, onOpenSnapshots }: SnapshotCaptureProps) {
   // Only the Snapshot captured on this screen is ever shown here.
   const [captured, setCaptured] = useState<Snapshot>()
+  const [pending, setPending] = useState<Snapshot>()
   const [stage, setStage] = useState<'record' | 'deck' | 'saved'>('record')
 
   const keep = (field: SnapshotField, value: string) => {
     if (!captured) return
-    onStateChange((current) => updateSnapshot(current, captured.id, { [field]: value }))
+    onStateChange((current) => updateSnapshot(withPending(current, pending), captured.id, { [field]: value }))
   }
-  const finishDeck = useCallback(() => setStage('saved'), [])
+  const finishDeck = useCallback(() => {
+    onStateChange((current) => withPending(current, pending))
+    setStage('saved')
+  }, [onStateChange, pending])
 
   return (
     <div className={`snap-app snap-capture-only ${rootClassName}`}>
+      <h1 className="visually-hidden">Capture a Snapshot</h1>
       <header className="topbar snap-topbar">
         <div className="snap-brand">
           <span className="brand-mark" aria-hidden="true"><AnchorIcon size={19} strokeWidth={2.5} /></span>
@@ -1558,8 +1548,9 @@ export function SnapshotCapture({ rootClassName, customEmotions, onStateChange, 
         {stage === 'record' && (
           <SnapshotRecorder
             onStateChange={onStateChange}
-            onCaptured={(id) => {
-              setCaptured(createSnapshot(new Date().toISOString(), undefined, id))
+            onCaptured={(id, typed) => {
+              setCaptured(typed ?? createSnapshot(new Date().toISOString(), undefined, id))
+              setPending(typed)
               setStage('deck')
             }}
           />
@@ -1616,7 +1607,7 @@ type SnapshotView =
   | { name: 'list' }
   | { name: 'review' }
   | { name: 'settings' }
-  | { name: 'deck'; id: string; fields: SnapshotField[]; then: 'capture' | 'detail' }
+  | { name: 'deck'; id: string; fields: SnapshotField[]; then: 'capture' | 'detail'; pending?: Snapshot }
   | { name: 'detail'; id: string; from: 'list' | 'review' | 'capture'; focusReview?: boolean }
 
 export default function SnapshotMode(props: SnapshotModeProps) {
@@ -1631,22 +1622,23 @@ export default function SnapshotMode(props: SnapshotModeProps) {
     return () => window.clearTimeout(timeout)
   }, [localNotice])
 
-  const deckSnapshot = view.name === 'deck' ? getSnapshot(state, view.id) : undefined
+  const deckSnapshot = view.name === 'deck' ? getSnapshot(state, view.id) ?? view.pending : undefined
   const detailSnapshot = view.name === 'detail' ? getSnapshot(state, view.id) : undefined
 
   const keep = useCallback((field: SnapshotField, value: string) => {
     if (view.name !== 'deck') return
-    onStateChange((current) => updateSnapshot(current, view.id, { [field]: value }))
+    onStateChange((current) => updateSnapshot(withPending(current, view.pending), view.id, { [field]: value }))
   }, [view, onStateChange])
 
   const finishDeck = useCallback(() => {
     if (view.name !== 'deck') return
+    if (view.pending) onStateChange((current) => withPending(current, view.pending))
     if (view.then === 'detail') setView({ name: 'detail', id: view.id, from: 'list' })
     else {
       setLocalNotice('Snapshot saved. Review it once the feeling has faded.')
       setView({ name: 'capture' })
     }
-  }, [view])
+  }, [view, onStateChange])
 
   const tab = view.name === 'detail' ? view.from : view.name === 'deck' ? 'capture' : view.name
   const notice = localNotice ?? props.notice
@@ -1706,7 +1698,7 @@ export default function SnapshotMode(props: SnapshotModeProps) {
       <div className="snap-capture-home">
         <SnapshotRecorder
           onStateChange={onStateChange}
-          onCaptured={(id) => setView({ name: 'deck', id, fields: SNAPSHOT_DECK, then: 'capture' })}
+          onCaptured={(id, typed) => setView({ name: 'deck', id, pending: typed, fields: SNAPSHOT_DECK, then: 'capture' })}
         />
         {recent.length > 0 && (
           <div className="snap-recent">
@@ -1725,8 +1717,12 @@ export default function SnapshotMode(props: SnapshotModeProps) {
     )
   }
 
+  // The list and a Snapshot's page have their own visible h1; the other views get a hidden one.
+  const hasOwnHeading = view.name === 'detail' || (view.name === 'list' && state.snapshots.length > 0)
+
   return (
     <div className={`snap-app ${props.rootClassName}`}>
+      {!hasOwnHeading && <h1 className="visually-hidden">Snapshots</h1>}
       <header className="topbar snap-topbar">
         <div className="snap-brand">
           <span className="brand-mark" aria-hidden="true"><AnchorIcon size={19} strokeWidth={2.5} /></span>

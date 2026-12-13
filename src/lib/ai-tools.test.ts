@@ -32,8 +32,8 @@ describe('workspace AI tools', () => {
     expect(overview.counts).toEqual({
       anchors: initialState.anchors.length,
       projects: initialState.projects.length,
-      notes: 0,
-      decisions: 0,
+      notes: initialState.notes.length,
+      decisions: initialState.decisions.length,
     })
   })
 })

@@ -164,6 +164,13 @@ export function recordDeletions(
   return next
 }
 
+/** Drops one id's deletion record, for Undo after a delete. */
+export function withoutDeletionRecord(deleted: DeletionRecords | undefined, id: string): DeletionRecords {
+  const next = { ...deleted }
+  delete next[id]
+  return next
+}
+
 function withoutDeleted<T extends TimedRecord>(records: T[], deleted: DeletionRecords): T[] {
   return records.filter((record) => !(record.id in deleted) || lastChanged(record) > recordTime(deleted[record.id]))
 }
@@ -201,9 +208,10 @@ const daysAgo = (days: number): string =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 
 const pathsProject: Project = {
+  // The id stays as first shipped so existing workspaces keep matching it.
   id: 'six-paths-of-rachit',
   serialNumber: 3,
-  name: 'six paths of Rachit',
+  name: 'Six paths',
   description: 'Six paths for existence, self, reality, others, future, and reflection.',
   color: 'plum',
   icon: 'spark',
@@ -543,10 +551,64 @@ This is the Path of Reflection.`,
   ),
 ]
 
+const localDateKey = (days: number): string => {
+  const date = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+// "A few examples" shows one of each kind of record, so every view has something to explore.
 export const initialState: AnchorState = {
-  decisions: [],
-  notes: [],
-  journals: [],
+  decisions: [
+    {
+      id: 'example-decision-evening-walk',
+      serialNumber: 1,
+      title: 'Walk after dinner or before work?',
+      projectId: 'clearer-days',
+      anchorIds: ['movement-adds-up'],
+      situation: 'I want a daily walk, but mornings are rushed and evenings get taken by whatever comes up.',
+      additionalContext: 'Twenty minutes is enough to start. Weekends are easier.',
+      messages: [
+        {
+          id: 'example-decision-evening-walk-m1',
+          serialNumber: 1,
+          role: 'user',
+          content: 'Which slot is more likely to stick for the next two weeks?',
+          createdAt: daysAgo(3),
+        },
+        {
+          id: 'example-decision-evening-walk-m2',
+          serialNumber: 2,
+          role: 'assistant',
+          content: 'Your anchor says small amounts still count. Try the evening slot on weekdays with a fixed start time, keep the morning as a fallback, and look back after two weeks.',
+          createdAt: daysAgo(3),
+        },
+      ],
+      createdAt: daysAgo(3),
+      updatedAt: daysAgo(3),
+    },
+  ],
+  notes: [
+    {
+      id: 'example-note-weekly-review',
+      serialNumber: 1,
+      title: 'Weekly review questions',
+      content: 'What gave me energy this week?\nWhat drained it?\nWhich anchor did I lean on, and which did I forget?\nOne small change for next week.',
+      createdAt: daysAgo(6),
+      updatedAt: daysAgo(2),
+    },
+  ],
+  journals: [
+    {
+      id: 'example-journal-first-walk',
+      serialNumber: 1,
+      title: 'A short walk counted',
+      content: 'Only fifteen minutes around the block, but the afternoon felt lighter. Starting small made it easy to say yes.',
+      entryDate: localDateKey(1),
+      attachments: [],
+      createdAt: daysAgo(1),
+      updatedAt: daysAgo(1),
+    },
+  ],
   projects: [
     {
       id: 'evidence-informed-wellbeing',
