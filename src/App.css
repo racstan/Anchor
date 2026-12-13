@@ -8728,8 +8728,15 @@ fieldset.form-field {
 
 .settings-form-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+
+.settings-form-grid > *,
+.form-field input,
+.form-field select,
+.form-field textarea {
+  min-width: 0;
 }
 
 .field-help,
@@ -8738,6 +8745,7 @@ fieldset.form-field {
   display: block;
   margin-top: -2px;
   color: var(--muted);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: 400;
   line-height: 1.45;
@@ -10285,9 +10293,7 @@ fieldset.form-field {
     padding: 0 6px env(safe-area-inset-bottom);
     overscroll-behavior: contain;
     border-top: 1px solid var(--line);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    background: var(--surface);
     box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
   }
 
@@ -10337,7 +10343,12 @@ fieldset.form-field {
   }
 
   .anchor-app {
-    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+  }
+
+  /* Every view clears the fixed bottom tab bar (66px + safe area) with a little room to spare. */
+  .anchor-app .page-content {
+    padding-bottom: calc(66px + 24px + env(safe-area-inset-bottom));
   }
 
   .decision-view .page-heading h1 {
@@ -10471,7 +10482,7 @@ fieldset.form-field {
   }
 
   .settings-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .notification-options-grid,
@@ -12157,8 +12168,30 @@ fieldset.form-field {
   .greeting-shuffle-btn,
   .item-action-button,
   .pin-button,
-  .round-link {
+  .round-link,
+  .ai-send-button,
+  .philosophy-shuffle-btn,
+  .project-card-edit,
+  .journal-add-day {
     min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  /* Every control is at least 44px tall on phones and touch screens (DESIGN.md touch-target). */
+  :where(.anchor-app, .vibe-app, .snap-app, .onboarding-card) :where(button, select, [role='tab'], [role='radio'], .secondary-button, .primary-button, [class*='-button']:not(input, textarea, span, svg)) {
+    min-height: var(--touch-target);
+  }
+
+  .ai-quick-prompt,
+  .filter-tab,
+  .walkthrough-action-button,
+  .secret-input-wrap button,
+  .anchor-filter-select select,
+  .anchor-import-trigger,
+  .field-clear-button,
+  .attachment-file-button,
+  .ai-writer-button,
+  .anchor-app .secondary-button {
     min-height: var(--touch-target);
   }
 
