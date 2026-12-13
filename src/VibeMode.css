@@ -77,9 +77,39 @@
 .vibe-empty {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 24px;
+  text-align: center;
+}
+
+.vibe-empty-icon {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  border-radius: var(--radius-xl);
+  background: var(--primary-soft);
+}
+
+.vibe-empty h1 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vibe-empty p {
+  max-width: 34ch;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
 }
 
 .vibe-first-form {

@@ -60,7 +60,7 @@ describe('vibe state changes', () => {
     const restored = restoreVibeItem(deleted, item, 0, t(6))
     expect(restored.items).toEqual([item])
     expect(restored.deleted).toEqual({})
-    expect(formatVibeTimestamp(restored.items[0])).toMatch(/^added at /)
+    expect(formatVibeTimestamp(restored.items[0])).toMatch(/^added /)
   })
 
   it('deleting a List tombstones its Items', () => {
@@ -134,19 +134,17 @@ describe('formatVibeTimestamp', () => {
   const local = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi).toISOString()
   const edited = (iso: string) => ({ createdAt: t(0), updatedAt: iso })
 
-  it('formats pm', () => {
-    expect(formatVibeTimestamp(edited(local(2026, 11, 30, 20, 10)))).toBe('edited at 8:10 pm 30/11/2026')
-  })
-  it('handles midnight and noon', () => {
-    expect(formatVibeTimestamp(edited(local(2026, 11, 30, 0, 5)))).toBe('edited at 12:05 am 30/11/2026')
-    expect(formatVibeTimestamp(edited(local(2026, 11, 30, 12, 0)))).toBe('edited at 12:00 pm 30/11/2026')
-  })
-  it('pads minutes, day and month', () => {
-    expect(formatVibeTimestamp(edited(local(2026, 3, 4, 9, 7)))).toBe('edited at 9:07 am 04/03/2026')
+  it('follows the locale, with the month as a word', () => {
+    expect(formatVibeTimestamp(edited(local(2026, 11, 30, 20, 10)), 'en-GB')).toBe('edited 30 Nov 2026, 20:10')
+    expect(formatVibeTimestamp(edited(local(2026, 3, 4, 9, 7)), 'en-GB')).toBe('edited 4 Mar 2026, 9:07')
+    expect(formatVibeTimestamp(edited(local(2026, 11, 30, 20, 10)), 'en-US')).toMatch(/^edited Nov 30, 2026, 8:10\sPM$/)
   })
   it('says added when never edited', () => {
     const iso = local(2026, 11, 30, 13, 45)
-    expect(formatVibeTimestamp({ createdAt: iso, updatedAt: iso })).toBe('added at 1:45 pm 30/11/2026')
+    expect(formatVibeTimestamp({ createdAt: iso, updatedAt: iso }, 'en-GB')).toBe('added 30 Nov 2026, 13:45')
+  })
+  it('gives nothing for a bad date', () => {
+    expect(formatVibeTimestamp({ createdAt: 'x', updatedAt: 'x' })).toBe('')
   })
 })
 

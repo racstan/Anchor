@@ -23,6 +23,7 @@ import {
   Trash2,
   Upload,
   LayoutDashboard,
+  ListChecks,
 } from 'lucide-react'
 import {
   addVibeItem,
@@ -841,6 +842,14 @@ export default function VibeMode(props: VibeModeProps) {
     setView('lists')
   }
 
+  const itemInputRef = useRef<HTMLInputElement>(null)
+  const focusItemInputRef = useRef(false)
+  useEffect(() => {
+    if (!focusItemInputRef.current || !itemInputRef.current) return
+    focusItemInputRef.current = false
+    itemInputRef.current.focus()
+  })
+
   const submitList = (title: string, reset: () => void) => {
     const trimmed = title.trim()
     if (!trimmed) return
@@ -851,6 +860,8 @@ export default function VibeMode(props: VibeModeProps) {
     setActiveListId(id)
     setHighlight(undefined)
     setView('lists')
+    // A new List is for adding Items: put the cursor there.
+    focusItemInputRef.current = true
   }
 
   const submitItem = () => {
@@ -998,6 +1009,9 @@ export default function VibeMode(props: VibeModeProps) {
         </div>
       ) : !activeList ? (
         <main className="vibe-empty">
+          <span className="vibe-empty-icon" aria-hidden="true"><ListChecks size={26} /></span>
+          <h1>No Lists yet</h1>
+          <p>Make a List for anything you want to keep: groceries, ideas, things to try.</p>
           {creatingFirst ? (
             <form
               className="vibe-first-form"
@@ -1024,6 +1038,7 @@ export default function VibeMode(props: VibeModeProps) {
         </main>
       ) : (
         <main className={`vibe-body ${listsCollapsed ? 'lists-collapsed' : ''}`}>
+          <h1 className="visually-hidden">Lists</h1>
           <nav className="vibe-lists" id="vibe-lists" aria-label="Lists" hidden={listsCollapsed}>
             <form
               className="vibe-add-list"
@@ -1104,6 +1119,7 @@ export default function VibeMode(props: VibeModeProps) {
             >
               <Plus size={16} />
               <input
+                ref={itemInputRef}
                 className="vibe-add-input"
                 value={newItemTitle}
                 onChange={(event) => setNewItemTitle(event.target.value)}

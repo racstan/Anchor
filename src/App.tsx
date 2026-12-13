@@ -2088,13 +2088,17 @@ function AnchorApp() {
   const unreadNotifications = notifications.filter((notification) => !notification.isRead)
 
   useEffect(() => {
-    const context = activeAnchor
-      ? `${anchorReference(activeAnchor, state.projects)} · ${activeAnchor.title}`
-      : activeProject
-        ? activeProject.name
-        : viewLabel(activeView)
+    const context = appMode === 'vibe'
+      ? 'Lists'
+      : appMode === 'snapshot'
+        ? 'Snapshots'
+        : activeAnchor
+          ? `${anchorReference(activeAnchor, state.projects)} · ${activeAnchor.title}`
+          : activeProject
+            ? activeProject.name
+            : viewLabel(activeView)
     document.title = `${context} — Anchor`
-  }, [activeAnchor, activeProject, activeView, state.projects])
+  }, [appMode, activeAnchor, activeProject, activeView, state.projects])
 
   useEffect(() => {
     const content = buildReminderNotificationContent(state.anchors, notificationSettings)

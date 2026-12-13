@@ -1,4 +1,5 @@
 import { createId } from './anchors'
+import { formatLocalMoment } from './dates'
 
 // Snapshot mode (GLOSSARY.md, docs/adr/0003). Its data never joins AnchorState:
 // own storage key, own backup, never in Full mode search, dashboard or AI context.
@@ -491,13 +492,9 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-// "8:10 pm, 30/11/2026", local time, independent of the locale.
-export function formatSnapshotMoment(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const hours = date.getHours()
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12
-  return `${hour12}:${pad(date.getMinutes())} ${hours < 12 ? 'am' : 'pm'}, ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+// "30 Nov 2026, 8:10 pm" in the person's locale (see formatLocalMoment).
+export function formatSnapshotMoment(iso: string, locale?: string): string {
+  return formatLocalMoment(iso, locale)
 }
 
 export function formatDuration(ms: number): string {

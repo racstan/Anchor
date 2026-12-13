@@ -250,8 +250,14 @@ function useRecorder(onInterrupted?: (recording: Recording) => void) {
 
 interface RecorderProps {
   onStateChange: StateUpdate
-  onCaptured: (snapshotId: string) => void
+  /** `pending` is a typed Snapshot not saved yet: it is saved with its first answer, or on Done. */
+  onCaptured: (snapshotId: string, pending?: Snapshot) => void
   compact?: boolean
+}
+
+/** Adds a typed Snapshot that has not been saved yet; a no-op once it is in the state. */
+function withPending(current: SnapshotState, pending?: Snapshot): SnapshotState {
+  return pending && !getSnapshot(current, pending.id) ? addSnapshot(current, pending) : current
 }
 
 async function persistRecording(result: Recording, onStateChange: StateUpdate): Promise<{ snapshot: Snapshot; error?: string }> {
@@ -287,10 +293,10 @@ function SnapshotRecorder({ onStateChange, onCaptured, compact = false }: Record
     else onCaptured(snapshot.id)
   }
 
+  // Nothing is saved yet: an empty typed Snapshot would sit unreviewed in the list.
   const typeInstead = () => {
     const snapshot = createSnapshot()
-    onStateChange((current) => addSnapshot(current, snapshot))
-    onCaptured(snapshot.id)
+    onCaptured(snapshot.id, snapshot)
   }
 
   const error = recorder.error ?? saveError
@@ -1511,16 +1517,21 @@ export interface SnapshotCaptureProps {
 export function SnapshotCapture({ rootClassName, customEmotions, onStateChange, onOpenSnapshots }: SnapshotCaptureProps) {
   // Only the Snapshot captured on this screen is ever shown here.
   const [captured, setCaptured] = useState<Snapshot>()
+  const [pending, setPending] = useState<Snapshot>()
   const [stage, setStage] = useState<'record' | 'deck' | 'saved'>('record')
 
   const keep = (field: SnapshotField, value: string) => {
     if (!captured) return
-    onStateChange((current) => updateSnapshot(current, captured.id, { [field]: value }))
+    onStateChange((current) => updateSnapshot(withPending(current, pending), captured.id, { [field]: value }))
   }
-  const finishDeck = useCallback(() => setStage('saved'), [])
+  const finishDeck = useCallback(() => {
+    onStateChange((current) => withPending(current, pending))
+    setStage('saved')
+  }, [onStateChange, pending])
 
   return (
     <div className={`snap-app snap-capture-only ${rootClassName}`}>
+      <h1 className="visually-hidden">Capture a Snapshot</h1>
       <header className="topbar snap-topbar">
         <div className="snap-brand">
           <span className="brand-mark" aria-hidden="true"><AnchorIcon size={19} strokeWidth={2.5} /></span>
@@ -1537,8 +1548,9 @@ export function SnapshotCapture({ rootClassName, customEmotions, onStateChange, 
         {stage === 'record' && (
           <SnapshotRecorder
             onStateChange={onStateChange}
-            onCaptured={(id) => {
-              setCaptured(createSnapshot(new Date().toISOString(), undefined, id))
+            onCaptured={(id, typed) => {
+              setCaptured(typed ?? createSnapshot(new Date().toISOString(), undefined, id))
+              setPending(typed)
               setStage('deck')
             }}
           />
@@ -1595,7 +1607,7 @@ type SnapshotView =
   | { name: 'list' }
   | { name: 'review' }
   | { name: 'settings' }
-  | { name: 'deck'; id: string; fields: SnapshotField[]; then: 'capture' | 'detail' }
+  | { name: 'deck'; id: string; fields: SnapshotField[]; then: 'capture' | 'detail'; pending?: Snapshot }
   | { name: 'detail'; id: string; from: 'list' | 'review' | 'capture'; focusReview?: boolean }
 
 export default function SnapshotMode(props: SnapshotModeProps) {
@@ -1610,22 +1622,23 @@ export default function SnapshotMode(props: SnapshotModeProps) {
     return () => window.clearTimeout(timeout)
   }, [localNotice])
 
-  const deckSnapshot = view.name === 'deck' ? getSnapshot(state, view.id) : undefined
+  const deckSnapshot = view.name === 'deck' ? getSnapshot(state, view.id) ?? view.pending : undefined
   const detailSnapshot = view.name === 'detail' ? getSnapshot(state, view.id) : undefined
 
   const keep = useCallback((field: SnapshotField, value: string) => {
     if (view.name !== 'deck') return
-    onStateChange((current) => updateSnapshot(current, view.id, { [field]: value }))
+    onStateChange((current) => updateSnapshot(withPending(current, view.pending), view.id, { [field]: value }))
   }, [view, onStateChange])
 
   const finishDeck = useCallback(() => {
     if (view.name !== 'deck') return
+    if (view.pending) onStateChange((current) => withPending(current, view.pending))
     if (view.then === 'detail') setView({ name: 'detail', id: view.id, from: 'list' })
     else {
       setLocalNotice('Snapshot saved. Review it once the feeling has faded.')
       setView({ name: 'capture' })
     }
-  }, [view])
+  }, [view, onStateChange])
 
   const tab = view.name === 'detail' ? view.from : view.name === 'deck' ? 'capture' : view.name
   const notice = localNotice ?? props.notice
@@ -1685,7 +1698,7 @@ export default function SnapshotMode(props: SnapshotModeProps) {
       <div className="snap-capture-home">
         <SnapshotRecorder
           onStateChange={onStateChange}
-          onCaptured={(id) => setView({ name: 'deck', id, fields: SNAPSHOT_DECK, then: 'capture' })}
+          onCaptured={(id, typed) => setView({ name: 'deck', id, pending: typed, fields: SNAPSHOT_DECK, then: 'capture' })}
         />
         {recent.length > 0 && (
           <div className="snap-recent">
@@ -1704,8 +1717,12 @@ export default function SnapshotMode(props: SnapshotModeProps) {
     )
   }
 
+  // The list and a Snapshot's page have their own visible h1; the other views get a hidden one.
+  const hasOwnHeading = view.name === 'detail' || (view.name === 'list' && state.snapshots.length > 0)
+
   return (
     <div className={`snap-app ${props.rootClassName}`}>
+      {!hasOwnHeading && <h1 className="visually-hidden">Snapshots</h1>}
       <header className="topbar snap-topbar">
         <div className="snap-brand">
           <span className="brand-mark" aria-hidden="true"><AnchorIcon size={19} strokeWidth={2.5} /></span>
