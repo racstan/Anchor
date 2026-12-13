@@ -588,7 +588,8 @@ function readStoredBoolean(key: string, fallback: boolean): boolean {
   }
 
   try {
-    return window.localStorage.getItem(key) === 'true'
+    const stored = window.localStorage.getItem(key)
+    return stored === null ? fallback : stored === 'true'
   } catch {
     return fallback
   }
@@ -1118,7 +1119,8 @@ function AnchorApp() {
   const searchListboxId = useId()
   const [spotlightAnchorId, setSpotlightAnchorId] = useState<string | undefined>(() => getInitialSpotlightId())
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
-    readStoredBoolean(SIDEBAR_STORAGE_KEY, false),
+    // Tablets (701-1060px) start on the icon rail so content gets the room; any saved choice wins.
+    readStoredBoolean(SIDEBAR_STORAGE_KEY, typeof window !== 'undefined' && window.matchMedia?.('(min-width: 701px) and (max-width: 1060px)').matches),
   )
   const plusActive = plan.plus
   const [theme, setTheme] = useState<ThemeChoice>(() =>

@@ -144,6 +144,15 @@
   --sidebar-w: 268px;
   --sidebar-collapsed-w: 74px;
   --content-max: 1240px;
+
+  /* Page side gutter: 28px desktop, 24px tablet, 16px phone (set in the breakpoints below). */
+  --gutter: 28px;
+
+  /* Safe areas (notch, rounded corners, home indicator). viewport-fit=cover makes them non-zero. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 html[data-theme='dark'] {
@@ -12810,5 +12819,440 @@ fieldset.form-field {
 
   .home-footnote {
     display: none;
+  }
+}
+
+/* ---------- Phones and tablets (design pass, 2026-12-13) ----------
+   Breakpoints stay the shared ones: 700px (phone), 1060px (tablet: layouts stack, icon-rail sidebar
+   by default), 420px (narrow phone). Spacing comes from --gutter and the --safe-* insets above. */
+
+/* Tauri Android pads the app itself below the status bar, so the top inset is not added twice. */
+.native-android {
+  --safe-top: 0px;
+}
+
+/* Landscape phones and tablets: keep content and bars clear of a side notch. */
+.anchor-app,
+.vibe-app,
+.snap-app {
+  padding-right: var(--safe-right);
+  padding-left: var(--safe-left);
+}
+
+.vibe-app:not(.native-android),
+.snap-app:not(.native-android) {
+  padding-top: var(--safe-top);
+}
+
+.vibe-app,
+.snap-app {
+  padding-bottom: var(--safe-bottom);
+}
+
+.anchor-app:not(.native-android) .topbar {
+  height: calc(var(--topbar-h) + var(--safe-top));
+  padding-top: var(--safe-top);
+}
+
+/* Today: the side cards never push past their column, at any width. */
+.mini-project-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-secondary > * {
+  min-width: 0;
+}
+
+/* All anchors: the filter box fits its column; the AI card keeps its distance from the cards. */
+.list-toolbar .inline-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.anchors-ai-card {
+  margin-bottom: var(--space-4);
+}
+
+/* The sidebar scrolls when it is taller than the screen; its rows never squash (rail on short tablets). */
+.sidebar > * {
+  flex-shrink: 0;
+}
+
+/* Decision space: "Connect AI" is short, so it is never cut. */
+.connection-pill:not(.connected) {
+  max-width: none;
+  flex-shrink: 0;
+}
+
+/* Theme switch on touch screens: the pill grows with its 44px buttons instead of breaking. */
+@media (pointer: coarse) and (min-width: 701px) {
+  .theme-switch {
+    height: auto;
+  }
+
+  .theme-switch button {
+    height: var(--touch-target);
+  }
+
+  .theme-switch-option {
+    width: var(--touch-target);
+  }
+
+  .theme-switch-more {
+    width: 32px;
+  }
+}
+
+/* Small panel controls get a full touch target on touch screens. */
+@media (max-width: 700px), (pointer: coarse) {
+  .sidebar-toggle,
+  .chat-copy-button,
+  .send-button,
+  .history-collapse-toggle,
+  .brief-collapse-toggle,
+  .notes-sidebar-toggle,
+  .walkthrough-ai-collapse,
+  .composer-more-toggle {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  .anchor-app .sidebar-collapsed .sidebar-toggle {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
+
+/* ---- Tablets (701-1060px) ---- */
+@media (max-width: 1060px) {
+  :root {
+    --gutter: 24px;
+  }
+
+  .topbar {
+    padding-right: var(--gutter);
+    padding-left: var(--gutter);
+  }
+
+  .page-content {
+    padding: var(--space-5) var(--gutter) var(--space-6);
+  }
+
+  /* The icon rail stays a rail here (the older 240px tablet width is only for the open sidebar). */
+  .sidebar.sidebar-collapsed {
+    width: var(--sidebar-collapsed-w);
+    flex-basis: var(--sidebar-collapsed-w);
+  }
+
+  .mini-project-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Today's focus reads top to bottom: what to remember first, then what to do with it. */
+  .spotlight-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+  }
+
+  .spotlight-card .spotlight-header,
+  .spotlight-card .spotlight-header-tools {
+    display: contents;
+  }
+
+  .spotlight-content > :not(.spotlight-header) {
+    grid-column: 1 / -1;
+  }
+
+  .spotlight-card .spotlight-remaining {
+    justify-self: end;
+  }
+
+  .spotlight-card blockquote {
+    margin-top: var(--space-5);
+  }
+
+  .spotlight-content > .spotlight-evidence {
+    justify-self: start;
+  }
+
+  .spotlight-card .spotlight-actions {
+    grid-column: 1 / -1;
+    order: 1;
+    justify-content: flex-start;
+    margin-top: var(--space-5);
+  }
+
+  /* Journal: with the page in one column, the month and the day's entries sit side by side. */
+  .journal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal-layout .journal-calendar-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--space-5);
+    max-height: none;
+  }
+
+  .journal-calendar-card > .journal-calendar-heading { grid-area: 1 / 1; }
+  .journal-calendar-card > .journal-weekdays { grid-area: 2 / 1; }
+  .journal-calendar-card > .journal-calendar-grid { grid-area: 3 / 1; align-self: start; }
+  .journal-calendar-card > .journal-day-list-heading { grid-area: 1 / 2; margin-top: 0; border-top: 0; }
+  .journal-calendar-card > .journal-search { grid-area: 2 / 2; }
+  .journal-calendar-card > .journal-day-list { grid-area: 3 / 2; max-height: 340px; }
+
+  /* Decision space stacked: a folded panel still says what it holds. */
+  .decision-view .decision-layout.history-collapsed .decision-history-sidebar-header > div {
+    display: block;
+    flex: 1;
+  }
+
+  .decision-view .decision-layout.history-collapsed .decision-history-sidebar-header .eyebrow {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .home-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* No breadcrumb at this width, so search takes the room it leaves. */
+  .top-search-wrap {
+    width: 240px;
+    flex-basis: 240px;
+  }
+}
+
+/* ---- Phones (700px and below) ---- */
+@media (max-width: 700px) {
+  :root {
+    --topbar-h: 60px;
+    --gutter: 16px;
+  }
+
+  .topbar {
+    height: calc(var(--topbar-h) + var(--safe-top));
+    padding-right: var(--gutter);
+    padding-left: var(--gutter);
+  }
+
+  .anchor-app .page-content {
+    padding-top: var(--space-5);
+    padding-right: var(--gutter);
+    padding-left: var(--gutter);
+  }
+
+  /* The top bar keeps the brand mark; the word and the avatar step aside so every control fits
+     (the More tab opens Settings, like the avatar). */
+  .mobile-brand strong,
+  .anchor-app .topbar .top-avatar {
+    display: none;
+  }
+
+  .topbar .icon-button,
+  .topbar .theme-toggle,
+  .topbar .mobile-brand,
+  .topbar .theme-switch .theme-switch-option {
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .topbar-actions {
+    gap: var(--space-1);
+  }
+
+  .search-palette,
+  .notification-panel {
+    top: calc(var(--topbar-h) + var(--safe-top) + 6px);
+  }
+
+  /* Drawer and tab bar clear the notch and the home indicator. */
+  .anchor-app:not(.native-android) .sidebar {
+    padding-top: calc(22px + var(--safe-top));
+    padding-bottom: calc(18px + var(--safe-bottom));
+    padding-left: calc(14px + var(--safe-left));
+  }
+
+  .mobile-nav {
+    padding-right: max(6px, var(--safe-right));
+    padding-left: max(6px, var(--safe-left));
+  }
+
+  /* Today: a compact hero, then the focus anchor straight away. */
+  .home-heading {
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .home-heading .eyebrow {
+    margin-bottom: var(--space-1);
+  }
+
+  .home-heading h1 {
+    font-size: var(--text-2xl);
+    line-height: 1.25;
+  }
+
+  .home-heading .page-subtitle {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .home-heading .heading-actions {
+    width: 100%;
+  }
+
+  /* The tab bar's + adds an anchor on phones, so the hero keeps one action. */
+  .home-heading .heading-actions .primary-button {
+    display: none;
+  }
+
+  .home-heading .decision-shortcut {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .spotlight-card,
+  .spotlight-content {
+    min-height: 0;
+  }
+
+  .spotlight-content {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+
+  .spotlight-card blockquote {
+    margin-top: var(--space-4);
+    font-size: var(--text-2xl);
+  }
+
+  .spotlight-card .spotlight-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    width: 100%;
+    margin-top: var(--space-4);
+  }
+
+  .spotlight-card .spotlight-actions .remember-button {
+    grid-column: 1 / -1;
+  }
+
+  .spotlight-card .spotlight-actions > button {
+    justify-content: center;
+  }
+
+  .spotlight-bottom {
+    margin-top: var(--space-4);
+  }
+
+  .spotlight-pagination {
+    position: static;
+    justify-content: center;
+    padding-bottom: var(--space-4);
+  }
+
+  /* All anchors: the three filters line up as one tidy column. */
+  .anchor-filter-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .anchor-filter-select {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .anchor-filter-select select {
+    width: 100%;
+  }
+
+  /* Dialogs become bottom sheets: full width, rounded top, actions pinned above the keyboard. */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: calc(var(--space-3) + var(--safe-top)) 0 0;
+  }
+
+  .modal-card {
+    max-height: calc(100dvh - var(--space-3) - var(--safe-top));
+    padding: var(--space-5) calc(var(--gutter) + var(--safe-right)) 0 calc(var(--gutter) + var(--safe-left));
+    border-bottom: 0;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    animation-name: sheetIn;
+  }
+
+  .native-android .modal-backdrop {
+    padding-bottom: 0;
+  }
+
+  .native-android .modal-card {
+    max-height: calc(100dvh - var(--space-3) - var(--android-safe-top));
+  }
+
+  .modal-card .modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-right: calc(-1 * (var(--gutter) + var(--safe-right)));
+    margin-left: calc(-1 * (var(--gutter) + var(--safe-left)));
+    padding: var(--space-3) calc(var(--gutter) + var(--safe-right)) calc(var(--space-3) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
+    background: var(--surface);
+  }
+
+  .modal-actions-split {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .modal-actions-right {
+    flex: 1 1 100%;
+    flex-direction: row;
+  }
+
+  .modal-actions-right > * {
+    flex: 1 1 0;
+  }
+
+  .modal-actions > .primary-button,
+  .modal-actions > .secondary-button {
+    flex: 1 1 0;
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Narrow phones keep 40px-wide top-bar controls (still 44px tall) so the bar never overflows. */
+  .topbar .icon-button,
+  .topbar .theme-toggle,
+  .topbar .mobile-brand,
+  .topbar .theme-switch .theme-switch-option {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .topbar {
+    gap: var(--space-1);
+  }
+
+  .topbar-actions {
+    gap: 2px;
   }
 }
