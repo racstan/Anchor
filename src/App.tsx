@@ -9231,15 +9231,20 @@ function Modal({ title, eyebrow, children, onClose, className = '' }: ModalProps
   const titleId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
   const pressStartedOnBackdrop = useRef(false)
+  // Read at first render, before a field inside the modal auto-focuses itself.
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
 
   // Focus the first field (or the close button) on open, and give focus back on close.
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previous = opener
     const card = cardRef.current
     const firstField = card?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), select:not([disabled])')
-    ;(firstField ?? card?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? card)?.focus()
-    return () => previous?.focus()
-  }, [])
+    if (!card?.contains(document.activeElement)) {
+      ;(firstField ?? card?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? card)?.focus()
+    }
+    // Give focus back after the close has re-rendered the page behind.
+    return () => { window.setTimeout(() => { if (previous?.isConnected) previous.focus() }, 0) }
+  }, [opener])
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
