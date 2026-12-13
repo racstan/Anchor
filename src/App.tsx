@@ -843,57 +843,27 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
         <h1>Let&apos;s make this yours.</h1>
         <p className="onboarding-copy">Before we put anything down, what should Anchor call you?</p>
         <form className="onboarding-form" onSubmit={handleSubmit}>
-          <div className="onboarding-choice-group" role="group" aria-label="Choose where to start">
-            <span className="onboarding-choice-label">Where would you like to start?</span>
-            <button
-              className={`onboarding-choice ${modeChoice === 'full' ? 'selected' : ''}`}
-              type="button"
-              aria-pressed={modeChoice === 'full'}
-              onClick={() => setModeChoice('full')}
-            >
-              <span className="onboarding-choice-mark" />
-              <span><strong>Full Anchor</strong><small>Anchors, projects, decisions, notes and your journal.</small></span>
-            </button>
-            <button
-              className={`onboarding-choice ${modeChoice === 'vibe' ? 'selected' : ''}`}
-              type="button"
-              aria-pressed={modeChoice === 'vibe'}
-              onClick={() => setModeChoice('vibe')}
-            >
-              <span className="onboarding-choice-mark" />
-              <span><strong>Vibe mode</strong><small>Just Lists of Items. Switch any time from the top bar.</small></span>
-            </button>
-            <button
-              className={`onboarding-choice ${modeChoice === 'snapshot' ? 'selected' : ''}`}
-              type="button"
-              aria-pressed={modeChoice === 'snapshot'}
-              onClick={() => setModeChoice('snapshot')}
-            >
-              <span className="onboarding-choice-mark" />
-              <span><strong>Snapshot mode</strong><small>Record a strong feeling in one tap, review it once it has passed. Private to this device.</small></span>
-            </button>
-          </div>
-          {modeChoice === 'full' && <div className="onboarding-choice-group" role="group" aria-label="Choose how to begin">
-            <span className="onboarding-choice-label">How would you like to begin?</span>
-            <button
-              className={`onboarding-choice ${starterChoice === 'fresh' ? 'selected' : ''}`}
-              type="button"
-              aria-pressed={starterChoice === 'fresh'}
-              onClick={() => setStarterChoice('fresh')}
-            >
-              <span className="onboarding-choice-mark" />
-              <span><strong>A blank room</strong><small>Start with only what matters to you.</small></span>
-            </button>
-            <button
-              className={`onboarding-choice ${starterChoice === 'examples' ? 'selected' : ''}`}
-              type="button"
-              aria-pressed={starterChoice === 'examples'}
-              onClick={() => setStarterChoice('examples')}
-            >
-              <span className="onboarding-choice-mark" />
-              <span><strong>A few examples</strong><small>Keep gentle starter anchors to explore.</small></span>
-            </button>
-          </div>}
+          <OnboardingChoiceGroup
+            label="Where would you like to start?"
+            value={modeChoice}
+            onChange={setModeChoice}
+            options={[
+              { value: 'full', title: 'Full Anchor', detail: 'Anchors, projects, decisions, notes and your journal.' },
+              { value: 'vibe', title: 'Vibe mode', detail: 'Just Lists of Items. Switch any time from the top bar.' },
+              { value: 'snapshot', title: 'Snapshot mode', detail: 'Record a strong feeling in one tap, review it once it has passed. Private to this device.' },
+            ]}
+          />
+          {modeChoice === 'full' && (
+            <OnboardingChoiceGroup
+              label="How would you like to begin?"
+              value={starterChoice}
+              onChange={setStarterChoice}
+              options={[
+                { value: 'fresh', title: 'A blank room', detail: 'Start with only what matters to you.' },
+                { value: 'examples', title: 'A few examples', detail: 'A few anchors, a note, a journal entry and a decision to explore.' },
+              ]}
+            />
+          )}
           <label className="form-field" htmlFor="onboarding-name">
             <span>Your name</span>
             <input
@@ -945,24 +915,71 @@ function OnboardingView({ theme, onComplete, onRestoreFromDropbox, restoreStatus
             </label>
           )}
           {error && <div className="settings-error" role="alert"><CircleAlert size={14} /> <span>{error}</span></div>}
-          <button className="primary-button onboarding-submit" type="submit" disabled={isSubmitting || restoreInProgress}>
-            {isSubmitting ? 'Setting up…' : 'Enter my space'} <ArrowUpRight size={16} />
-          </button>
+          {/* Sticks to the bottom of the screen while the form scrolls, so it is always in reach. */}
+          <div className="onboarding-submit-bar">
+            <button className="primary-button onboarding-submit" type="submit" disabled={isSubmitting || restoreInProgress}>
+              {isSubmitting ? 'Setting up…' : 'Enter my space'} <ArrowUpRight size={16} />
+            </button>
+          </div>
         </form>
         <div className="onboarding-restore">
-          <div>
-            <strong>Already set up on another device?</strong>
-            <span>Load your saved profile and workspace from Dropbox.</span>
-          </div>
-          <button className="secondary-button onboarding-restore-button" type="button" onClick={() => void handleRestoreFromDropbox()} disabled={isSubmitting || restoreInProgress}>
-            <Cloud size={15} /> {restoreInProgress ? 'Opening Dropbox…' : 'Load from Dropbox'}
-          </button>
+          <p>
+            <span>Already set up on another device?</span>{' '}
+            <button className="text-button onboarding-restore-link" type="button" onClick={() => void handleRestoreFromDropbox()} disabled={isSubmitting || restoreInProgress}>
+              <Cloud size={14} /> {restoreInProgress ? 'Opening Dropbox…' : 'Load from Dropbox'}
+            </button>
+          </p>
           {restoreError && <div className="settings-error" role="alert"><CircleAlert size={14} /> <span>{restoreError}</span></div>}
           {restoreStatus === 'syncing' && !restoreError && <div className="onboarding-restore-status"><RefreshCw className="spin" size={14} /> <span>Loading your saved Anchor workspace…</span></div>}
           {restoreStatus === 'error' && restoreMessage && !restoreError && <div className="settings-error" role="alert"><CircleAlert size={14} /> <span>{restoreMessage}</span></div>}
         </div>
         <p className="onboarding-note"><ShieldCheck size={14} /> Your device PIN and provider credentials stay on this device. Your profile and workspace can travel with your Dropbox vault.</p>
       </main>
+    </div>
+  )
+}
+
+interface OnboardingChoice<T extends string> {
+  value: T
+  title: string
+  detail: string
+}
+
+/** A radiogroup of large choice cards: arrow keys move and select, Tab enters at the choice. */
+function OnboardingChoiceGroup<T extends string>({ label, value, onChange, options }: {
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: OnboardingChoice<T>[]
+}) {
+  const labelId = useId()
+  const groupRef = useRef<HTMLDivElement>(null)
+  const move = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = (index + step + options.length) % options.length
+    onChange(options[next].value)
+    groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+  }
+  return (
+    <div className="onboarding-choice-group" role="radiogroup" aria-labelledby={labelId} ref={groupRef}>
+      <span className="onboarding-choice-label" id={labelId}>{label}</span>
+      {options.map((option, index) => (
+        <button
+          key={option.value}
+          className={`onboarding-choice ${value === option.value ? 'selected' : ''}`}
+          type="button"
+          role="radio"
+          aria-checked={value === option.value}
+          tabIndex={value === option.value ? 0 : -1}
+          onClick={() => onChange(option.value)}
+          onKeyDown={(event) => move(event, index)}
+        >
+          <span className="onboarding-choice-mark" aria-hidden="true" />
+          <span><strong>{option.title}</strong><small>{option.detail}</small></span>
+        </button>
+      ))}
     </div>
   )
 }
@@ -2160,6 +2177,14 @@ function AnchorApp() {
   const scrollToTop = () => {
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }))
   }
+
+  // Onboarding is scrolled to reach its button; the new space starts at the top once it renders.
+  const hasProfile = Boolean(profile.name.trim())
+  const hadProfileRef = useRef(hasProfile)
+  useLayoutEffect(() => {
+    if (hasProfile && !hadProfileRef.current) window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    hadProfileRef.current = hasProfile
+  }, [hasProfile])
 
   const applyRoute = (route: AppRoute) => {
     scrollToTop()
